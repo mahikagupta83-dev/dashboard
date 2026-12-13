@@ -1,0 +1,186 @@
+import { sql } from "@/lib/db";
+import { addDays, todayISO, weekStart } from "@/lib/dates";
+import { DEFAULT_SETS_PER_WEEK, MUSCLES, STARTER_EXERCISES, STARTER_PLAN } from "@/lib/fitness";
+
+// Reading and writing the dashboard's own data (everything that isn't Google, Pinterest or Substack).
+
+const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+const iso = (d: unknown) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d ?? ""));
+
+// ---------------------------------------------------------------- habits
+export type Habit = { id: number; name: string; target_per_week: number; days: string[] };
+
+export async function habitsWithLogs(fromDay: string, toDay: string): Promise<Habit[]> {
+  const s = await sql();
+  const habits = await s`select * from habits where not archived order by position, id`;
+  const logs = await s`select habit_id, day from habit_logs where day between ${fromDay} and ${toDay}`;
+  return habits.map((h) => ({
+    id: h.id,
+    name: h.name,
+    target_per_week: h.target_per_week,
+    days: logs.filter((l) => l.habit_id === h.id).map((l) => iso(l.day)),
+  }));
+}
+
+export async function streak(habitId: number): Promise<number> {
+  const s = await sql();
+  const rows = await s`select day from habit_logs where habit_id = ${habitId} and day <= ${todayISO()} order by day desc limit 400`;
+  const days = new Set(rows.map((r) => iso(r.day)));
+  let d = todayISO();
+  if (!days.has(d)) d = addDays(d, -1); // today not logged yet doesn't break a streak
+  let n = 0;
+  while (days.has(d)) {
+    n++;
+    d = addDays(d, -1);
+  }
+  return n;
+}
+
+// ---------------------------------------------------------------- goals
+export type Goal = { id: number; title: string; area: string; target: number | null; current: number; unit: string; due: string | null; why: string; status: string; updated_at: Date; last_review: Date | null };
+
+export async function goals(status = "active"): Promise<Goal[]> {
+  const s = await sql();
+  const rows = await s`select g.*, (select max(created_at) from goal_reviews r where r.goal_id = g.id) as last_review
+                       from goals g where status = ${status} order by due nulls last, id`;
+  return rows.map((g) => ({ ...g, target: num(g.target), current: Number(g.current), due: g.due ? iso(g.due) : null })) as Goal[];
+}
+
+// ---------------------------------------------------------------- books
+export type Book = { id: number; title: string; author: string; cover_url: string | null; pages: number | null; current_page: number; status: string; rating: number | null; notes: string; finished_on: string | null };
+
+export async function books(): Promise<Book[]> {
+  const s = await sql();
+  const rows = await s`select * from books order by case status when 'reading' then 0 when 'want' then 1 else 2 end, finished_on desc nulls last, id desc`;
+  return rows.map((b) => ({ ...b, finished_on: b.finished_on ? iso(b.finished_on) : null })) as Book[];
+}
+
+// ---------------------------------------------------------------- journal & inbox
+export async function journal(limit = 30) {
+  const s = await sql();
+  const rows = await s`select * from journal order by day desc, id desc limit ${limit}`;
+  return rows.map((r) => ({ ...r, day: iso(r.day) })) as { id: number; day: string; kind: string; prompt: string; body: string }[];
+}
+
+export async function inbox(includeDone = false) {
+  const s = await sql();
+  const rows = includeDone
+    ? await s`select * from inbox order by created_at desc limit 100`
+    : await s`select * from inbox where not done order by created_at desc limit 100`;
+  return rows as unknown as { id: number; source: string; body: string; kind: string; done: boolean; created_at: Date }[];
+}
+
+export async function addToInbox(source: string, body: string, kind = "note", externalId?: string) {
+  const s = await sql();
+  await s`insert into inbox (source, body, kind, external_id) values (${source}, ${body}, ${kind}, ${externalId ?? null})
+          on conflict (external_id) do nothing`;
+}
+
+// ---------------------------------------------------------------- fitness
+export type Exercise = { id: number; name: string; muscle: string; secondary: string };
+export type PlanDay = { weekday: number; title: string; focus: string; time: string; minutes: number; exercises: string[]; calendar_event_id: string | null };
+
+/** Fills in a starter exercise list and weekly plan the first time, so the pages aren't empty. */
+async function seedFitness() {
+  const s = await sql();
+  const [{ n }] = await s`select count(*)::int as n from exercises`;
+  if (n > 0) return;
+  for (const e of STARTER_EXERCISES) {
+    await s`insert into exercises (name, muscle, secondary) values (${e.name}, ${e.muscle}, ${e.secondary ?? ""}) on conflict do nothing`;
+  }
+  for (const p of STARTER_PLAN) {
+    await s`insert into plan_days (weekday, title, focus, time, exercises) values (${p.weekday}, ${p.title}, ${p.focus}, ${p.time}, ${s.json(p.exercises)})
+            on conflict do nothing`;
+  }
+  for (const m of MUSCLES) {
+    await s`insert into muscle_targets (muscle, sets_per_week) values (${m}, ${DEFAULT_SETS_PER_WEEK}) on conflict do nothing`;
+  }
+}
+
+export async function exercises(): Promise<Exercise[]> {
+  await seedFitness();
+  const s = await sql();
+  return (await s`select * from exercises order by muscle, name`) as unknown as Exercise[];
+}
+
+export async function plan(): Promise<PlanDay[]> {
+  await seedFitness();
+  const s = await sql();
+  const rows = await s`select * from plan_days order by weekday`;
+  return rows.map((r) => ({ ...r, exercises: r.exercises as string[] })) as PlanDay[];
+}
+
+export async function muscleTargets(): Promise<Record<string, number>> {
+  await seedFitness();
+  const s = await sql();
+  const rows = await s`select * from muscle_targets`;
+  return Object.fromEntries(rows.map((r) => [r.muscle, r.sets_per_week]));
+}
+
+export type Session = { id: number; day: string; title: string; focus: string; notes: string; finished: boolean };
+
+export async function sessions(limit = 30): Promise<Session[]> {
+  const s = await sql();
+  const rows = await s`select * from sessions order by day desc, id desc limit ${limit}`;
+  return rows.map((r) => ({ ...r, day: iso(r.day) })) as Session[];
+}
+
+export async function session(id: number) {
+  const s = await sql();
+  const [row] = await s`select * from sessions where id = ${id}`;
+  if (!row) return null;
+  const sets = await s`select * from sets where session_id = ${id} order by exercise, set_no`;
+  return {
+    ...(row as unknown as Session),
+    day: iso(row.day),
+    sets: sets.map((x) => ({ id: x.id, exercise: x.exercise, set_no: x.set_no, kg: Number(x.kg), reps: x.reps })),
+  };
+}
+
+export async function setsBetween(fromDay: string, toDay: string) {
+  const s = await sql();
+  const rows = await s`select x.exercise, x.set_no, x.kg, x.reps, ss.day from sets x join sessions ss on ss.id = x.session_id
+                       where ss.day between ${fromDay} and ${toDay} order by ss.day, x.set_no`;
+  return rows.map((r) => ({ exercise: r.exercise, set_no: r.set_no, kg: Number(r.kg), reps: r.reps, day: iso(r.day) }));
+}
+
+export async function setsForExercise(name: string) {
+  const s = await sql();
+  const rows = await s`select x.exercise, x.set_no, x.kg, x.reps, ss.day from sets x join sessions ss on ss.id = x.session_id
+                       where x.exercise = ${name} order by ss.day, x.set_no`;
+  return rows.map((r) => ({ exercise: r.exercise, set_no: r.set_no, kg: Number(r.kg), reps: r.reps, day: iso(r.day) }));
+}
+
+/** The last time each exercise was done, before a given day: its sets. */
+export async function lastTime(names: string[], beforeDay: string) {
+  const out: Record<string, { kg: number; reps: number }[]> = {};
+  if (!names.length) return out;
+  const s = await sql();
+  const rows = await s`select x.exercise, x.kg, x.reps, ss.day from sets x join sessions ss on ss.id = x.session_id
+                       where x.exercise in ${s(names)} and ss.day < ${beforeDay} order by ss.day desc, x.set_no`;
+  for (const n of names) {
+    const mine = rows.filter((r) => r.exercise === n);
+    if (!mine.length) continue;
+    const day = iso(mine[0].day);
+    out[n] = mine.filter((r) => iso(r.day) === day).map((r) => ({ kg: Number(r.kg), reps: r.reps }));
+  }
+  return out;
+}
+
+export async function thisWeeksSets() {
+  const start = weekStart(todayISO());
+  return setsBetween(start, addDays(start, 6));
+}
+
+// ---------------------------------------------------------------- body & health
+export async function bodyweight(days = 90) {
+  const s = await sql();
+  const rows = await s`select day, kg, source from bodyweight where day > ${addDays(todayISO(), -days)} order by day`;
+  return rows.map((r) => ({ day: iso(r.day), kg: Number(r.kg), source: r.source as string }));
+}
+
+export async function healthDays(days = 14) {
+  const s = await sql();
+  const rows = await s`select * from health_days where day > ${addDays(todayISO(), -days)} order by day`;
+  return rows.map((r) => ({ day: iso(r.day), calories: num(r.calories), protein: num(r.protein), steps: num(r.steps), active_kcal: num(r.active_kcal) }));
+}

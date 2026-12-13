@@ -1,0 +1,333 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { auth, signOut } from "@/auth";
+import { setSetting, sql } from "@/lib/db";
+import { addDays, todayISO, weekday } from "@/lib/dates";
+import { addTask, createEvent, deleteEvent, setTaskDone, updateEvent } from "@/lib/google";
+
+// Every change made on the site goes through here. Each one checks you're signed in first.
+async function guard() {
+  const session = await auth();
+  if (!session?.user) redirect("/login");
+}
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+const numOrNull = (f: FormData, k: string) => {
+  const v = str(f, k).replace(",", ".");
+  return v === "" || isNaN(Number(v)) ? null : Number(v);
+};
+
+function done(...paths: string[]) {
+  for (const p of ["/", ...paths]) revalidatePath(p);
+}
+
+export async function signOutAction() {
+  await signOut({ redirectTo: "/login" });
+}
+
+// ---------------------------------------------------------------- habits
+export async function addHabit(f: FormData) {
+  await guard();
+  const name = str(f, "name");
+  if (!name) return;
+  const s = await sql();
+  await s`insert into habits (name, target_per_week) values (${name}, ${numOrNull(f, "target") ?? 7})`;
+  done("/habits");
+}
+
+export async function toggleHabit(f: FormData) {
+  await guard();
+  const id = Number(f.get("id"));
+  const day = str(f, "day") || todayISO();
+  const s = await sql();
+  const del = await s`delete from habit_logs where habit_id = ${id} and day = ${day} returning habit_id`;
+  if (!del.length) await s`insert into habit_logs (habit_id, day) values (${id}, ${day}) on conflict do nothing`;
+  done("/habits");
+}
+
+export async function archiveHabit(f: FormData) {
+  await guard();
+  const s = await sql();
+  await s`update habits set archived = true where id = ${Number(f.get("id"))}`;
+  done("/habits");
+}
+
+export async function setHabitView(f: FormData) {
+  await guard();
+  await setSetting("habit_view", str(f, "view"));
+  done("/habits");
+}
+
+// ---------------------------------------------------------------- goals
+export async function addGoal(f: FormData) {
+  await guard();
+  const title = str(f, "title");
+  if (!title) return;
+  const s = await sql();
+  await s`insert into goals (title, area, target, unit, due, why)
+          values (${title}, ${str(f, "area") || "Life"}, ${numOrNull(f, "target")}, ${str(f, "unit")}, ${str(f, "due") || null}, ${str(f, "why")})`;
+  done("/goals");
+}
+
+export async function updateGoalProgress(f: FormData) {
+  await guard();
+  const s = await sql();
+  await s`update goals set current = ${numOrNull(f, "current") ?? 0}, updated_at = now() where id = ${Number(f.get("id"))}`;
+  done("/goals");
+}
+
+export async function setGoalStatus(f: FormData) {
+  await guard();
+  const s = await sql();
+  await s`update goals set status = ${str(f, "status")}, updated_at = now() where id = ${Number(f.get("id"))}`;
+  done("/goals");
+}
+
+export async function reviewGoal(f: FormData) {
+  await guard();
+  const answer = str(f, "answer");
+  if (!answer) return;
+  const s = await sql();
+  await s`insert into goal_reviews (goal_id, kind, prompt, answer) values (${Number(f.get("id"))}, ${str(f, "kind") || "check-in"}, ${str(f, "prompt")}, ${answer})`;
+  done("/goals");
+}
+
+// ---------------------------------------------------------------- books
+export async function addBook(f: FormData) {
+  await guard();
+  const title = str(f, "title");
+  if (!title) return;
+  const s = await sql();
+  await s`insert into books (title, author, cover_url, pages, status)
+          values (${title}, ${str(f, "author")}, ${str(f, "cover") || null}, ${numOrNull(f, "pages")}, ${str(f, "status") || "reading"})`;
+  done("/books");
+}
+
+export async function updateBook(f: FormData) {
+  await guard();
+  const s = await sql();
+  const id = Number(f.get("id"));
+  const status = str(f, "status");
+  const page = numOrNull(f, "page");
+  if (page !== null) await s`update books set current_page = ${page} where id = ${id}`;
+  if (status) await s`update books set status = ${status}, finished_on = ${status === "finished" ? todayISO() : null} where id = ${id}`;
+  const rating = numOrNull(f, "rating");
+  if (rating !== null) await s`update books set rating = ${rating} where id = ${id}`;
+  if (f.has("notes")) await s`update books set notes = ${str(f, "notes")} where id = ${id}`;
+  done("/books");
+}
+
+// ---------------------------------------------------------------- journal & inbox
+export async function addJournal(f: FormData) {
+  await guard();
+  const body = str(f, "body");
+  if (!body) return;
+  const s = await sql();
+  await s`insert into journal (day, kind, prompt, body) values (${str(f, "day") || todayISO()}, ${str(f, "kind") || "daily"}, ${str(f, "prompt")}, ${body})`;
+  done("/journal");
+}
+
+export async function inboxDone(f: FormData) {
+  await guard();
+  const s = await sql();
+  await s`update inbox set done = true where id = ${Number(f.get("id"))}`;
+  done("/inbox");
+}
+
+export async function inboxToTask(f: FormData) {
+  await guard();
+  const s = await sql();
+  const id = Number(f.get("id"));
+  const [row] = await s`select body from inbox where id = ${id}`;
+  if (row) await addTask(String(row.body).split("\n")[0].slice(0, 200), { notes: String(row.body) });
+  await s`update inbox set done = true where id = ${id}`;
+  done("/inbox", "/tasks");
+}
+
+export async function addInboxNote(f: FormData) {
+  await guard();
+  const body = str(f, "body");
+  if (!body) return;
+  const s = await sql();
+  await s`insert into inbox (source, body) values ('dashboard', ${body})`;
+  done("/inbox");
+}
+
+// ---------------------------------------------------------------- Google Tasks & Calendar
+export async function quickAddTask(f: FormData) {
+  await guard();
+  const title = str(f, "title");
+  if (title) await addTask(title, { due: str(f, "due") || undefined });
+  done("/tasks");
+}
+
+export async function toggleTask(f: FormData) {
+  await guard();
+  await setTaskDone(str(f, "list"), str(f, "id"), str(f, "done") === "1");
+  done("/tasks");
+}
+
+export async function quickAddEvent(f: FormData) {
+  await guard();
+  const title = str(f, "title");
+  const day = str(f, "day") || todayISO();
+  const time = str(f, "time") || "09:00";
+  const mins = numOrNull(f, "minutes") ?? 60;
+  if (!title) return;
+  const start = `${day}T${time}:00`;
+  const end = new Date(new Date(`${day}T${time}:00Z`).getTime() + mins * 60000).toISOString().slice(0, 19);
+  await createEvent({ title, start, end });
+  done("/calendar");
+}
+
+// ---------------------------------------------------------------- fitness
+export async function startSession(f: FormData) {
+  await guard();
+  const s = await sql();
+  const day = str(f, "day") || todayISO();
+  const wd = weekday(day);
+  const [plan] = await s`select * from plan_days where weekday = ${wd}`;
+  const title = str(f, "title") || plan?.title || "Workout";
+  const focus = str(f, "focus") || plan?.focus || "";
+  const [row] = await s`insert into sessions (day, title, focus) values (${day}, ${title}, ${focus}) returning id`;
+  redirect(`/fitness/session/${row.id}`);
+}
+
+export async function logSet(f: FormData) {
+  await guard();
+  const s = await sql();
+  const sessionId = Number(f.get("session"));
+  const exercise = str(f, "exercise");
+  const kg = numOrNull(f, "kg") ?? 0;
+  const reps = numOrNull(f, "reps") ?? 0;
+  if (!exercise || reps <= 0) return;
+  const [{ n }] = await s`select coalesce(max(set_no), 0)::int as n from sets where session_id = ${sessionId} and exercise = ${exercise}`;
+  await s`insert into sets (session_id, exercise, set_no, kg, reps) values (${sessionId}, ${exercise}, ${n + 1}, ${kg}, ${reps})`;
+  revalidatePath(`/fitness/session/${sessionId}`);
+  done("/fitness");
+}
+
+export async function deleteSet(f: FormData) {
+  await guard();
+  const s = await sql();
+  await s`delete from sets where id = ${Number(f.get("id"))}`;
+  revalidatePath(`/fitness/session/${Number(f.get("session"))}`);
+  done("/fitness");
+}
+
+export async function finishSession(f: FormData) {
+  await guard();
+  const s = await sql();
+  await s`update sessions set finished = true, notes = ${str(f, "notes")} where id = ${Number(f.get("session"))}`;
+  done("/fitness");
+  redirect("/fitness");
+}
+
+export async function addExercise(f: FormData) {
+  await guard();
+  const name = str(f, "name");
+  if (!name) return;
+  const s = await sql();
+  await s`insert into exercises (name, muscle, secondary) values (${name}, ${str(f, "muscle") || "Core"}, ${str(f, "secondary")})
+          on conflict (name) do update set muscle = excluded.muscle, secondary = excluded.secondary`;
+  done("/fitness/plan");
+}
+
+export async function savePlanDay(f: FormData) {
+  await guard();
+  const s = await sql();
+  const wd = Number(f.get("weekday"));
+  const title = str(f, "title");
+  if (!title) {
+    const [old] = await s`delete from plan_days where weekday = ${wd} returning calendar_event_id`;
+    if (old?.calendar_event_id) await deleteEvent(old.calendar_event_id).catch(() => {});
+    done("/fitness", "/fitness/plan");
+    return;
+  }
+  const exercises = f.getAll("exercises").map(String).filter(Boolean);
+  await s`insert into plan_days (weekday, title, focus, time, minutes, exercises)
+          values (${wd}, ${title}, ${str(f, "focus")}, ${str(f, "time") || "18:00"}, ${numOrNull(f, "minutes") ?? 60}, ${s.json(exercises)})
+          on conflict (weekday) do update set title = excluded.title, focus = excluded.focus, time = excluded.time,
+            minutes = excluded.minutes, exercises = excluded.exercises`;
+  done("/fitness", "/fitness/plan");
+}
+
+const BYDAY = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
+
+/** Puts the weekly gym plan in Google Calendar as repeating events (and keeps them updated). */
+export async function syncPlanToCalendar() {
+  await guard();
+  const s = await sql();
+  const rows = await s`select * from plan_days order by weekday`;
+  const today = todayISO();
+  for (const p of rows) {
+    const offset = (p.weekday - weekday(today) + 7) % 7;
+    const day = addDays(today, offset);
+    const start = `${day}T${p.time}:00`;
+    const end = new Date(new Date(`${day}T${p.time}:00Z`).getTime() + p.minutes * 60000).toISOString().slice(0, 19);
+    const ev = {
+      title: `Gym: ${p.title}${p.focus ? ` · ${p.focus}` : ""}`,
+      start,
+      end,
+      recurrence: [`RRULE:FREQ=WEEKLY;BYDAY=${BYDAY[p.weekday]}`],
+      description: `Plan: ${(p.exercises as string[]).join(", ")}\nLog it on your dashboard.`,
+    };
+    if (p.calendar_event_id) {
+      try {
+        await updateEvent(p.calendar_event_id, ev);
+        continue;
+      } catch {
+        // the event was deleted in Google Calendar: make a new one
+      }
+    }
+    const id = await createEvent(ev);
+    await s`update plan_days set calendar_event_id = ${id} where weekday = ${p.weekday}`;
+  }
+  done("/fitness", "/fitness/plan", "/calendar");
+}
+
+export async function setMuscleTarget(f: FormData) {
+  await guard();
+  const s = await sql();
+  await s`insert into muscle_targets (muscle, sets_per_week) values (${str(f, "muscle")}, ${numOrNull(f, "sets") ?? 10})
+          on conflict (muscle) do update set sets_per_week = excluded.sets_per_week`;
+  done("/fitness/plan");
+}
+
+export async function logWeight(f: FormData) {
+  await guard();
+  const kg = numOrNull(f, "kg");
+  if (!kg || kg < 20 || kg > 400) return;
+  const s = await sql();
+  const day = str(f, "day") || todayISO();
+  // sent_to_health = false: your iPhone Shortcut picks it up and saves it in Apple Health.
+  await s`insert into bodyweight (day, kg, source, sent_to_health) values (${day}, ${kg}, 'site', false)
+          on conflict (day) do update set kg = excluded.kg, source = 'site', sent_to_health = false, updated_at = now()`;
+  done("/fitness");
+}
+
+// ---------------------------------------------------------------- settings
+export async function saveList(f: FormData) {
+  await guard();
+  const key = str(f, "key");
+  if (!["substack", "spotify", "quotes", "brief_directions", "links"].includes(key)) return;
+  const lines = str(f, "value").split("\n").map((l) => l.trim()).filter(Boolean);
+  await setSetting(key, key === "brief_directions" ? str(f, "value") : lines);
+  done("/settings", "/reading");
+}
+
+export async function markQuarterSeen(f: FormData) {
+  await guard();
+  await setSetting("quarter_seen", str(f, "quarter"));
+  done("/boards");
+}
+
+export async function sendBriefNow() {
+  await guard();
+  const { sendDailyBrief } = await import("@/lib/brief");
+  await sendDailyBrief(true);
+  done("/settings");
+}

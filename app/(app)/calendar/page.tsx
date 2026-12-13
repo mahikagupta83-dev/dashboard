@@ -1,0 +1,94 @@
+import { addDays, londonMidnight, niceDate, timeOf, todayISO, WD, weekStart } from "@/lib/dates";
+import { listEvents, tryGoogle } from "@/lib/google";
+import { quickAddEvent } from "../actions";
+
+export default async function Calendar({ searchParams }: { searchParams: Promise<{ m?: string; view?: string; d?: string }> }) {
+  const sp = await searchParams;
+  const today = todayISO();
+  const view = sp.view === "day" ? "day" : "month";
+  const month = sp.m && /^\d{4}-\d{2}$/.test(sp.m) ? sp.m : today.slice(0, 7);
+  const first = `${month}-01`;
+  const gridStart = weekStart(first);
+  const days = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
+  const day = sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : today;
+  const range = view === "month" ? [gridStart, addDays(gridStart, 42)] : [day, addDays(day, 1)];
+  const events = await tryGoogle(() => listEvents(londonMidnight(range[0]), londonMidnight(range[1])));
+  const list = events.data ?? [];
+  const on = (d: string) => list.filter((e) => (e.allDay ? e.start <= d && d < e.end : todayOfDate(e.start) === d));
+  const prev = new Date(first + "T12:00:00Z"); prev.setUTCMonth(prev.getUTCMonth() - 1);
+  const next = new Date(first + "T12:00:00Z"); next.setUTCMonth(next.getUTCMonth() + 1);
+
+  return (
+    <>
+      <header className="between" style={{ alignItems: "flex-end" }}>
+        <div>
+          <div className="label">Google Calendar</div>
+          <h1>{view === "month" ? niceDate(first, { month: "long", year: "numeric" }) : niceDate(day)}</h1>
+        </div>
+        <div className="row">
+          <a className="pill" aria-current={view === "day" ? "true" : undefined} href={`/calendar?view=day&d=${day}`}>Day</a>
+          <a className="pill" aria-current={view === "month" ? "true" : undefined} href={`/calendar?m=${month}`}>Month</a>
+          {view === "month" ? (
+            <>
+              <a className="pill" href={`/calendar?m=${prev.toISOString().slice(0, 7)}`} aria-label="Previous month">‹</a>
+              <a className="pill" href={`/calendar?m=${next.toISOString().slice(0, 7)}`} aria-label="Next month">›</a>
+            </>
+          ) : (
+            <>
+              <a className="pill" href={`/calendar?view=day&d=${addDays(day, -1)}`} aria-label="Previous day">‹</a>
+              <a className="pill" href={`/calendar?view=day&d=${addDays(day, 1)}`} aria-label="Next day">›</a>
+            </>
+          )}
+        </div>
+      </header>
+      {events.error && <p className="error">{events.error}</p>}
+
+      {view === "month" ? (
+        <section aria-label="Month">
+          <div className="month" style={{ marginBottom: 6 }}>{WD.map((w) => <span key={w} className="label" style={{ background: "none", border: 0, minHeight: 0 }}>{w}</span>)}</div>
+          <div className="month">
+            {days.map((d) => {
+              const evs = on(d);
+              return (
+                <div key={d} className={`${d === today ? "today" : ""} ${evs.length ? "has" : ""}`} style={{ opacity: d.slice(0, 7) === month ? 1 : 0.45 }}>
+                  <a href={`/calendar?view=day&d=${d}`} style={{ color: "inherit", textDecoration: "none", fontWeight: 600 }}>{Number(d.slice(8))}</a>
+                  {evs.slice(0, 3).map((e) => <a key={e.id + d} className="ev" href={e.link}>{e.allDay ? "" : timeOf(e.start) + " "}{e.title}</a>)}
+                  {evs.length > 3 && <span className="small muted">+{evs.length - 3} more</span>}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : (
+        <section className="card">
+          {list.length === 0 && <p className="muted">Nothing planned.</p>}
+          {list.map((e) => (
+            <a key={e.id} className="event" href={e.link} style={{ textDecoration: "none", color: "inherit" }}>
+              <time>{e.allDay ? "All day" : timeOf(e.start)}</time>
+              <span>{e.title}{e.location ? <span className="muted"> · {e.location}</span> : null} <span className="small muted">· {e.calendar}</span></span>
+            </a>
+          ))}
+        </section>
+      )}
+
+      <section className="card">
+        <h3>Add an event</h3>
+        <form className="inline" action={quickAddEvent}>
+          <label className="sr" htmlFor="ev-title">Title</label>
+          <input id="ev-title" name="title" placeholder="What" />
+          <label className="sr" htmlFor="ev-day">Day</label>
+          <input id="ev-day" name="day" type="date" defaultValue={day} style={{ maxWidth: 170 }} />
+          <label className="sr" htmlFor="ev-time">Time</label>
+          <input id="ev-time" name="time" type="time" defaultValue="09:00" style={{ maxWidth: 120 }} />
+          <label className="sr" htmlFor="ev-min">Minutes</label>
+          <input id="ev-min" name="minutes" inputMode="numeric" defaultValue="60" style={{ maxWidth: 90 }} />
+          <button type="submit">Add to Google Calendar</button>
+        </form>
+      </section>
+    </>
+  );
+}
+
+function todayOfDate(isoDateTime: string) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date(isoDateTime));
+}

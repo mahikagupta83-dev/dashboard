@@ -1,0 +1,104 @@
+// Fitness maths, kept free of database code so it can be tested on its own.
+
+export type SetRow = { day: string; exercise: string; set_no: number; kg: number; reps: number };
+
+export const MUSCLES = ["Quads", "Glutes", "Hamstrings", "Calves", "Chest", "Back", "Shoulders", "Biceps", "Triceps", "Core"] as const;
+
+/** Starting exercise list. You can add your own on the Fitness page. */
+export const STARTER_EXERCISES: { name: string; muscle: string; secondary?: string }[] = [
+  { name: "Back squat", muscle: "Quads", secondary: "Glutes" },
+  { name: "Front squat", muscle: "Quads", secondary: "Core" },
+  { name: "Leg press", muscle: "Quads", secondary: "Glutes" },
+  { name: "Bulgarian split squat", muscle: "Quads", secondary: "Glutes" },
+  { name: "Leg extension", muscle: "Quads" },
+  { name: "Walking lunge", muscle: "Quads", secondary: "Glutes" },
+  { name: "Hip thrust", muscle: "Glutes", secondary: "Hamstrings" },
+  { name: "Romanian deadlift", muscle: "Hamstrings", secondary: "Glutes" },
+  { name: "Lying leg curl", muscle: "Hamstrings" },
+  { name: "Cable kickback", muscle: "Glutes" },
+  { name: "Standing calf raise", muscle: "Calves" },
+  { name: "Bench press", muscle: "Chest", secondary: "Triceps" },
+  { name: "Incline dumbbell press", muscle: "Chest", secondary: "Shoulders" },
+  { name: "Shoulder press", muscle: "Shoulders", secondary: "Triceps" },
+  { name: "Lateral raise", muscle: "Shoulders" },
+  { name: "Lat pulldown", muscle: "Back", secondary: "Biceps" },
+  { name: "Seated cable row", muscle: "Back", secondary: "Biceps" },
+  { name: "Assisted pull-up", muscle: "Back", secondary: "Biceps" },
+  { name: "Bicep curl", muscle: "Biceps" },
+  { name: "Tricep pushdown", muscle: "Triceps" },
+  { name: "Plank", muscle: "Core" },
+  { name: "Cable crunch", muscle: "Core" },
+];
+
+export const STARTER_PLAN: { weekday: number; title: string; focus: string; time: string; exercises: string[] }[] = [
+  { weekday: 0, title: "Legs", focus: "Quads", time: "18:00", exercises: ["Back squat", "Leg press", "Bulgarian split squat", "Leg extension", "Standing calf raise"] },
+  { weekday: 1, title: "Upper", focus: "Push", time: "18:00", exercises: ["Bench press", "Shoulder press", "Incline dumbbell press", "Lateral raise", "Tricep pushdown"] },
+  { weekday: 3, title: "Legs", focus: "Glutes and hamstrings", time: "18:00", exercises: ["Hip thrust", "Romanian deadlift", "Lying leg curl", "Cable kickback", "Walking lunge"] },
+  { weekday: 4, title: "Upper", focus: "Pull", time: "18:00", exercises: ["Lat pulldown", "Seated cable row", "Assisted pull-up", "Bicep curl", "Plank"] },
+];
+
+export const DEFAULT_SETS_PER_WEEK = 10;
+
+/** Estimated one-rep max (Epley). Used to compare sets with different reps fairly. */
+export function e1rm(kg: number, reps: number): number {
+  if (kg <= 0 || reps <= 0) return 0;
+  if (reps === 1) return kg;
+  return Math.round(kg * (1 + reps / 30) * 10) / 10;
+}
+
+export type SessionPoint = { day: string; topKg: number; topReps: number; e1rm: number; volume: number };
+
+/** One point per day: heaviest set, best estimated 1RM, and total volume (kg × reps). */
+export function progressByDay(sets: SetRow[]): SessionPoint[] {
+  const byDay = new Map<string, SetRow[]>();
+  for (const s of sets) byDay.set(s.day, [...(byDay.get(s.day) ?? []), s]);
+  return [...byDay.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, rows]) => {
+      const top = rows.reduce((best, r) => (r.kg > best.kg || (r.kg === best.kg && r.reps > best.reps) ? r : best), rows[0]);
+      return {
+        day,
+        topKg: top.kg,
+        topReps: top.reps,
+        e1rm: Math.max(...rows.map((r) => e1rm(r.kg, r.reps))),
+        volume: rows.reduce((t, r) => t + r.kg * r.reps, 0),
+      };
+    });
+}
+
+/** What to aim for next time: add weight once every set hit the target reps. */
+export function nextTarget(last: { kg: number; reps: number }[], targetReps: number, step = 2.5): { kg: number; note: string } | null {
+  if (!last.length) return null;
+  const kg = Math.max(...last.map((s) => s.kg));
+  const allHit = last.every((s) => s.reps >= targetReps);
+  return allHit
+    ? { kg: kg + step, note: `All sets hit ${targetReps}: try ${kg + step} kg` }
+    : { kg, note: `Stay at ${kg} kg until every set hits ${targetReps}` };
+}
+
+/** Hard sets per muscle this week: a set counts fully for the main muscle and half for the second. */
+export function setsPerMuscle(sets: { exercise: string }[], exercises: { name: string; muscle: string; secondary: string }[]): Record<string, number> {
+  const info = new Map(exercises.map((e) => [e.name, e]));
+  const out: Record<string, number> = {};
+  for (const s of sets) {
+    const e = info.get(s.exercise);
+    if (!e) continue;
+    out[e.muscle] = (out[e.muscle] ?? 0) + 1;
+    for (const m of e.secondary.split(",").map((x) => x.trim()).filter(Boolean)) out[m] = (out[m] ?? 0) + 0.5;
+  }
+  return out;
+}
+
+/** Seven-day rolling average, for smoothing daily bodyweight. */
+export function rollingAverage(values: { day: string; kg: number }[], days = 7): { day: string; avg: number }[] {
+  return values.map((v, i) => {
+    const window = values.slice(Math.max(0, i - days + 1), i + 1);
+    return { day: v.day, avg: Math.round((window.reduce((t, w) => t + w.kg, 0) / window.length) * 10) / 10 };
+  });
+}
+
+/** Is this the best ever for the exercise? */
+export function isPersonalBest(point: SessionPoint, history: SessionPoint[]): boolean {
+  const before = history.filter((h) => h.day < point.day);
+  return before.length > 0 && point.e1rm > Math.max(...before.map((h) => h.e1rm));
+}

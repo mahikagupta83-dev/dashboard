@@ -1,0 +1,78 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import { e1rm, isPersonalBest, nextTarget, progressByDay, rollingAverage, setsPerMuscle } from "../lib/fitness.ts";
+import { addDays, quarterOf, weekStart, weekday } from "../lib/dates.ts";
+import { lastDayOfMonth, nudges } from "../lib/nudges.ts";
+import { readableAccent } from "../lib/theme.ts";
+
+test("estimated one-rep max", () => {
+  assert.equal(e1rm(100, 1), 100);
+  assert.equal(e1rm(60, 6), 72);
+  assert.equal(e1rm(0, 5), 0);
+});
+
+test("progress picks the heaviest set per day and spots a new best", () => {
+  const pts = progressByDay([
+    { day: "2026-12-01", exercise: "Back squat", set_no: 1, kg: 57.5, reps: 6 },
+    { day: "2026-12-01", exercise: "Back squat", set_no: 2, kg: 60, reps: 4 },
+    { day: "2026-12-08", exercise: "Back squat", set_no: 1, kg: 62.5, reps: 6 },
+  ]);
+  assert.equal(pts.length, 2);
+  assert.equal(pts[0].topKg, 60);
+  assert.equal(pts[0].volume, 57.5 * 6 + 60 * 4);
+  assert.ok(isPersonalBest(pts[1], pts));
+  assert.ok(!isPersonalBest(pts[0], pts));
+});
+
+test("progressive overload suggestion", () => {
+  assert.equal(nextTarget([{ kg: 60, reps: 6 }, { kg: 60, reps: 6 }], 6)?.kg, 62.5);
+  assert.equal(nextTarget([{ kg: 60, reps: 6 }, { kg: 60, reps: 4 }], 6)?.kg, 60);
+  assert.equal(nextTarget([], 6), null);
+});
+
+test("sets per muscle count the second muscle as half", () => {
+  const out = setsPerMuscle(
+    [{ exercise: "Back squat" }, { exercise: "Back squat" }, { exercise: "Hip thrust" }],
+    [
+      { name: "Back squat", muscle: "Quads", secondary: "Glutes" },
+      { name: "Hip thrust", muscle: "Glutes", secondary: "Hamstrings" },
+    ],
+  );
+  assert.deepEqual(out, { Quads: 2, Glutes: 2, Hamstrings: 0.5 });
+});
+
+test("rolling average", () => {
+  const r = rollingAverage([{ day: "a", kg: 64 }, { day: "b", kg: 66 }], 7);
+  assert.equal(r[1].avg, 65);
+});
+
+test("dates", () => {
+  assert.equal(weekStart("2026-12-13"), "2026-12-07"); // Sunday -> Monday
+  assert.equal(weekday("2026-12-14"), 0);
+  assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+  assert.equal(quarterOf("2026-12-13"), 4);
+  assert.equal(lastDayOfMonth("2027-02-10"), "2027-02-28");
+});
+
+test("nudges: weekly review on Sunday, quarter start, stale goal, weigh-in", () => {
+  const n = nudges({
+    today: "2027-01-03",
+    goals: [{ id: 1, title: "Read 24 books", updated: "2026-12-01", lastReview: null }],
+    journalKinds: [],
+    lastWeighIn: null,
+  });
+  const keys = n.map((x) => x.key);
+  assert.ok(keys.includes("weekly"));
+  assert.ok(keys.includes("quarter"));
+  assert.ok(keys.includes("quarterly"));
+  assert.ok(keys.includes("goal-1"));
+  assert.ok(keys.includes("weigh"));
+  const quiet = nudges({ today: "2027-02-10", goals: [], journalKinds: [], quarterThemeSeen: "2027-Q1" });
+  assert.equal(quiet.length, 0);
+});
+
+test("accent colours are darkened until white text is readable", () => {
+  const c = readableAccent("#F4D35E");
+  assert.notEqual(c, "#F4D35E".toLowerCase());
+});
