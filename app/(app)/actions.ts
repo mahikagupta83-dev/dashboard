@@ -7,6 +7,7 @@ import { auth, isAllowed, signOut } from "@/auth";
 import { guessKind, KINDS, taggedKind } from "@/lib/sorting";
 import { addSubstackIdea, SUBSTACK_STATUSES } from "@/lib/data";
 import { setSetting, sql } from "@/lib/db";
+import { boardUrl } from "@/lib/pinterest";
 import { addDays, todayISO, weekday } from "@/lib/dates";
 import { addTask, createEvent, deleteEvent, setTaskDone, updateEvent } from "@/lib/google";
 
@@ -398,6 +399,15 @@ export async function saveList(f: FormData) {
   const lines = str(f, "value").split("\n").map((l) => l.trim()).filter(Boolean);
   await setSetting(key, key === "brief_directions" ? str(f, "value") : lines);
   done("/settings", "/reading");
+}
+
+/** Your Pinterest board links, tidied (short pin.it links are opened to find the board). */
+export async function savePinterestBoards(f: FormData) {
+  await guard();
+  const lines = str(f, "value").split(/\s+/).map((l) => l.trim()).filter(Boolean).slice(0, 30);
+  const urls = (await Promise.all(lines.map((l) => boardUrl(l)))).filter((u): u is string => Boolean(u));
+  await setSetting("pinterest_boards", [...new Set(urls)]);
+  done("/settings", "/boards");
 }
 
 export async function markQuarterSeen(f: FormData) {

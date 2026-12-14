@@ -2,11 +2,12 @@ import { NotReady } from "@/components/NotReady";
 import { getSetting, hasDatabase } from "@/lib/db";
 import { claudeConfigured } from "@/lib/claude";
 import { mailerConfigured } from "@/lib/mailer";
-import { pinterestConnected } from "@/lib/pinterest";
-import { saveList, sendBriefNow, signOutAction } from "../actions";
+import { pinterestReady } from "@/lib/pinterest";
+import { saveList, savePinterestBoards, sendBriefNow, signOutAction } from "../actions";
 
 export default async function Settings() {
   if (!hasDatabase()) return <NotReady />;
+  const [pinBoards, pinReady] = await Promise.all([getSetting<string[]>("pinterest_boards", []), pinterestReady()]);
   const [substack, spotify, quotes, directions] = await Promise.all([
     getSetting<string[]>("substack", []),
     getSetting<string[]>("spotify", []),
@@ -17,7 +18,7 @@ export default async function Settings() {
     ["Google (Calendar, Tasks, Gmail)", true, "Connected when you sign in"],
     ["Daily email", mailerConfigured(), "Needs RESEND_API_KEY in Vercel"],
     ["Claude writes the brief", claudeConfigured(), "Optional: ANTHROPIC_API_KEY in Vercel"],
-    ["Pinterest", pinterestConnected(), "Needs PINTEREST_TOKEN in Vercel"],
+    ["Pinterest", pinReady, "Paste your board links below"],
     ["Finance app card", Boolean(process.env.FINANCE_SUMMARY_KEY), "Needs FINANCE_SUMMARY_KEY in both apps"],
     ["iPhone Shortcuts (Apple Health, texts)", Boolean(process.env.INGEST_KEY), "Needs INGEST_KEY in Vercel"],
   ] as const;
@@ -48,6 +49,16 @@ export default async function Settings() {
         <form action={sendBriefNow}><button type="submit" disabled={!mailerConfigured()}>Send me today’s email now</button></form>
       </section>
       <List id="brief" k="brief_directions" label="Your 7am email: directions" value={directions} hint="Tell your chief of staff what you want each morning: tone, what to include, what to skip." />
+      <section className="card" id="pinterest">
+        <h3>Pinterest boards</h3>
+        <p className="small muted">In the Pinterest app, open a board, tap Share (or ⋯), then Copy link, and paste it here. One per line. Boards must be public (not secret). Name one “Theme · Q1” (Q2, Q3, Q4) to set that quarter’s colours.</p>
+        <form className="stack" action={savePinterestBoards}>
+          <label className="sr" htmlFor="pin-boards">Board links</label>
+          <textarea id="pin-boards" name="value" defaultValue={pinBoards.join("\n")} placeholder="https://pin.it/… or https://www.pinterest.com/you/board/" />
+          <button type="submit">Save boards</button>
+        </form>
+        {pinBoards.length > 0 && <p className="small">{pinBoards.length} board{pinBoards.length > 1 ? "s" : ""} saved. <a href="/boards">See them</a></p>}
+      </section>
       <List id="substack" k="substack" label="Substacks you read" value={substack.join("\n")} hint="One per line: a link (https://name.substack.com) or just the name." />
       <List id="spotify" k="spotify" label="Spotify playlists" value={spotify.join("\n")} hint="One Spotify link per line (Share › Copy link in the Spotify app)." />
       <List id="quotes" k="quotes" label="Words for your mood boards" value={quotes.join("\n")} hint="One quote or phrase per line. They appear as text tiles on your boards." />

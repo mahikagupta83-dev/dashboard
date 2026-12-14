@@ -2,7 +2,7 @@ import { Fragment } from "react";
 
 import { getSetting, setSetting } from "@/lib/db";
 import { quarterOf, todayISO } from "@/lib/dates";
-import { listBoards, listPins, pinterestConnected, themeBoard, type Pin } from "@/lib/pinterest";
+import { listBoards, listPins, pinterestReady, themeBoard, type Pin } from "@/lib/pinterest";
 import { markQuarterSeen } from "../actions";
 
 /** Picks an accent and a soft colour from the theme board's pins. */
@@ -24,13 +24,13 @@ export default async function Boards({ searchParams }: { searchParams: Promise<{
   const qKey = `${today.slice(0, 4)}-Q${q}`;
   const quotes = await getSetting<string[]>("quotes", ["soft life, sharp mind.", "Say yes to the trip.", "Small steps, every single day."]);
 
-  if (!pinterestConnected()) {
+  if (!(await pinterestReady())) {
     return (
       <>
         <header><div className="label">Mood boards</div><h1>Your boards, from Pinterest</h1></header>
         <section className="card">
           <p>Make and change your boards on Pinterest as usual. Once Pinterest is connected, they show up here as a big collage, a pin rotates on Today each day, and a board called “Theme · Q{q}” sets this quarter’s colours.</p>
-          <p className="muted small">Not connected yet: the setup guide explains the one Pinterest step.</p>
+          <p className="small"><a href="/settings#pinterest">Paste your board links in Settings</a> to connect them.</p>
         </section>
         <Quotes quotes={quotes} />
       </>
@@ -59,7 +59,7 @@ export default async function Boards({ searchParams }: { searchParams: Promise<{
         {chosen && <a className="btn dark" href={chosen.link}>Open in Pinterest</a>}
       </header>
       <nav className="row" aria-label="Boards">
-        {boards.map((b) => <a key={b.id} className="pill" aria-current={b.id === chosen?.id ? "true" : undefined} href={`/boards?b=${b.id}`}>{b.name}</a>)}
+        {boards.map((b) => <a key={b.id} className="pill" aria-current={b.id === chosen?.id ? "true" : undefined} href={`/boards?b=${encodeURIComponent(b.id)}`}>{b.name}</a>)}
       </nav>
 
       {seen !== qKey && (

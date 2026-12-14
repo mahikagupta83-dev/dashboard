@@ -10,7 +10,7 @@ import { FINANCE_URL, financeSummary, gbp } from "@/lib/finance";
 import { listBirthdays, listEvents, listTasks, searchMail, tryGoogle } from "@/lib/google";
 import { nudges } from "@/lib/nudges";
 import { currentPalette } from "@/lib/palette";
-import { listBoards, listPins, pinterestConnected } from "@/lib/pinterest";
+import { listBoards, listPins, pinterestReady } from "@/lib/pinterest";
 import { latestPosts } from "@/lib/substack";
 import { addInboxNote, inboxDone, inboxToTask, quickAddTask, toggleHabit, toggleTask } from "./actions";
 import { KIND_LABELS, type Kind } from "@/lib/sorting";
@@ -25,7 +25,7 @@ async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
 
 /** Two pins from your Pinterest boards. They change every hour, and the two are always different. */
 async function pinsOfTheHour(today: string) {
-  if (!pinterestConnected()) return [];
+  if (!(await pinterestReady())) return [];
   const boards = await listBoards();
   const pick = await getSetting<string[]>("rotation_boards", []);
   const use = boards.filter((b) => (pick.length ? pick.includes(b.id) : !/theme\W*q\d/i.test(b.name))).slice(0, 4);
@@ -45,9 +45,9 @@ function PinCard({ pin, className, label }: { pin?: { image?: string; title?: st
           {pin.board && <span className="pin-tag">{pin.board}</span>}
         </a>
       ) : (
-        <a className="pin-empty" href="/boards">
+        <a className="pin-empty" href="/settings#pinterest">
           <span className="serif">Your Pinterest pins rotate here</span>
-          <span className="small">Connect Pinterest in Mood boards</span>
+          <span className="small">Add your board links in Settings</span>
         </a>
       )}
     </section>
