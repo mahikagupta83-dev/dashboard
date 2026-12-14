@@ -1,0 +1,43 @@
+import { sql } from "@/lib/db";
+import { todayISO } from "@/lib/dates";
+import { amount, isoDay, weightKg } from "@/lib/healthsync";
+import { bearerOk, unauthorized } from "@/lib/keys";
+
+// One iPhone Shortcut does the whole Apple Health sync in a single request:
+//   sends  {"weight": "64.2 kg", "weight_date": "2026-12-14", "calories": "1650 kcal", "protein": 110, "steps": 9400}
+//   gets   {"saved": true, "weights": [{"day": "2026-12-13", "kg": 64.5}]}  <- weights typed on the website,
+//          for the Shortcut to save into Apple Health. They're marked as sent.
+export async function POST(req: Request) {
+  if (!bearerOk(req, "INGEST_KEY")) return unauthorized();
+  const b = await req.json().catch(() => null);
+  if (!b || typeof b !== "object" || Array.isArray(b)) return Response.json({ error: "Send JSON" }, { status: 400 });
+  const today = todayISO();
+  const s = await sql();
+
+  const kg = weightKg(b.weight);
+  if (kg !== null) {
+    const day = isoDay(b.weight_date, today);
+    // A weight typed on the website that hasn't reached Apple Health yet wins over Health's value.
+    await s`insert into bodyweight (day, kg, source, sent_to_health) values (${day}, ${kg}, 'health', true)
+            on conflict (day) do update set kg = excluded.kg, source = 'health', sent_to_health = true, updated_at = now()
+            where bodyweight.source = 'health' or bodyweight.sent_to_health`;
+  }
+
+  const n = (v: unknown) => {
+    const x = amount(v);
+    return x === null || x < 0 ? null : Math.round(x);
+  };
+  const [calories, protein, steps, active] = [n(b.calories), n(b.protein), n(b.steps), n(b.active)];
+  if ([calories, protein, steps, active].some((x) => x !== null)) {
+    const day = isoDay(b.day, today);
+    await s`insert into health_days (day, calories, protein, steps, active_kcal) values (${day}, ${calories}, ${protein}, ${steps}, ${active})
+            on conflict (day) do update set calories = coalesce(excluded.calories, health_days.calories), protein = coalesce(excluded.protein, health_days.protein),
+              steps = coalesce(excluded.steps, health_days.steps), active_kcal = coalesce(excluded.active_kcal, health_days.active_kcal), updated_at = now()`;
+  }
+
+  const rows = await s`update bodyweight set sent_to_health = true where not sent_to_health and source = 'site' returning day, kg`;
+  return Response.json({
+    saved: true,
+    weights: rows.map((r) => ({ day: r.day instanceof Date ? r.day.toISOString().slice(0, 10) : String(r.day), kg: Number(r.kg) })),
+  });
+}

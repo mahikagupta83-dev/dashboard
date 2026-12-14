@@ -96,3 +96,17 @@ test("only colour codes reach the page styles", () => {
   assert.ok(!paletteCss(bad).includes("script"));
   assert.ok(paletteCss(SEASONS[4]).includes("#3F5A47"));
 });
+
+import { amount, isoDay, weightKg } from "../lib/healthsync.ts";
+
+test("reads numbers the way iPhone Shortcuts sends them", () => {
+  assert.equal(amount("1,650 kcal"), 1650);
+  assert.equal(amount("64,2"), 64.2);
+  assert.equal(amount(9400), 9400);
+  assert.equal(amount(""), null);
+  assert.equal(weightKg("64.2 kg"), 64.2);
+  assert.equal(weightKg("141.5 lb"), 64.2);
+  assert.equal(weightKg("5"), null);
+  assert.equal(isoDay("2026-12-13T08:00:00Z", "2026-12-14"), "2026-12-13");
+  assert.equal(isoDay("", "2026-12-14"), "2026-12-14");
+});

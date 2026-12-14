@@ -43,14 +43,9 @@ It works like the finance app: a private website on Vercel that only your Google
 ## iPhone Shortcuts
 Every request uses the header `Authorization: Bearer YOUR_INGEST_KEY` and `Content-Type: application/json`.
 
-**Health ⇄ dashboard** (Shortcuts → Automation → Time of Day, 9pm, Run Immediately):
-1. Find Health Samples: Weight, sort by start date, latest, limit 1.
-2. Get Contents of URL: POST `https://YOUR-DASHBOARD/api/ingest`, JSON `{"type":"weight","kg": <Weight value>}`.
-3. Find Health Samples: Dietary Energy, today → Calculate Statistics: Sum. (Same for Protein and Steps.)
-4. Get Contents of URL: POST `/api/ingest`, JSON `{"type":"health","calories":…,"protein":…,"steps":…}`.
-5. Get Contents of URL: GET `/api/health/to-apple` → Get Dictionary Value `weights` →
-   Repeat with Each → Log Health Sample: Weight, value `kg`, date `day`.
-
+**Health ⇄ dashboard** — one Shortcut, one request to `POST /api/health/sync` with a Dictionary
+`weight`, `weight_date` (ISO 8601), `calories`, `protein`, `steps`. The reply's `weights` are weights typed on
+the site: Repeat with Each → Log Health Sample (Weight). Run it by an Automation (Time of Day, Run Immediately).
 MyFitnessPal writes your food to Apple Health, so step 3 picks it up.
 
 **Texts in** (Automation → Message → from chosen people, or containing a word like "dash"):
