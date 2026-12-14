@@ -1,15 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Instrument_Sans, Space_Mono } from "next/font/google";
+import { Instrument_Serif, Manrope } from "next/font/google";
 
 import { currentPalette } from "@/lib/palette";
 import { paletteCss } from "@/lib/theme";
 import "./globals.css";
 
-// "Editorial rebel" (chosen 14 Dec): a heavy, wonky italic headline (Fraunces), a clean modern body
-// (Instrument Sans) and typewriter labels and buttons (Space Mono). Colours still change every quarter.
-const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const display = Fraunces({ style: ["normal", "italic"], weight: "variable", axes: ["SOFT", "WONK", "opsz"], subsets: ["latin"], variable: "--font-display", display: "swap" });
-const mono = Space_Mono({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-mono", display: "swap" });
+// Gallery look (chosen 14 Dec): a slim fashion serif for headlines and a modern sans for text.
+// Colours still change every quarter (lib/theme.ts).
+const sans = Manrope({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const display = Instrument_Serif({ weight: "400", style: ["normal", "italic"], subsets: ["latin"], variable: "--font-display", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -23,7 +22,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const palette = await currentPalette();
   return (
-    <html lang="en-GB" className={`${sans.variable} ${display.variable} ${mono.variable}`}>
+    <html lang="en-GB" className={`${sans.variable} ${display.variable}`}>
       <head>
         <style dangerouslySetInnerHTML={{ __html: paletteCss(palette) }} />
         <meta name="theme-color" content={palette.ground} />
