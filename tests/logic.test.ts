@@ -110,3 +110,16 @@ test("reads numbers the way iPhone Shortcuts sends them", () => {
   assert.equal(isoDay("2026-12-13T08:00:00Z", "2026-12-14"), "2026-12-13");
   assert.equal(isoDay("", "2026-12-14"), "2026-12-14");
 });
+
+import { guessKind, taggedKind } from "../lib/sorting.ts";
+
+test("emailed-in notes are filed", () => {
+  assert.equal(guessKind("Research: protein timing for women\nhttps://example.com/a"), "research");
+  assert.equal(guessKind("Note - parking is on level 3"), "note");
+  assert.equal(guessKind("Remind me to renew passport"), "reminder");
+  assert.equal(guessKind("Interesting article https://example.com/b"), "research");
+  assert.equal(guessKind("Call the dentist"), "task");
+  assert.equal(guessKind("Parking is on level 3"), "note");
+  assert.equal(taggedKind("Research: sleep and recovery")?.rest, "sleep and recovery");
+  assert.equal(taggedKind("Readings for Monday"), null);
+});

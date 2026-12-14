@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { auth, isAllowed, signOut } from "@/auth";
+import { guessKind } from "@/lib/sorting";
 import { setSetting, sql } from "@/lib/db";
 import { addDays, todayISO, weekday } from "@/lib/dates";
 import { addTask, createEvent, deleteEvent, setTaskDone, updateEvent } from "@/lib/google";
@@ -152,7 +153,7 @@ export async function addInboxNote(f: FormData) {
   const body = str(f, "body");
   if (!body) return;
   const s = await sql();
-  await s`insert into inbox (source, body) values ('dashboard', ${body})`;
+  await s`insert into inbox (source, body, kind) values ('dashboard', ${body}, ${guessKind(body)})`;
   done("/inbox");
 }
 
