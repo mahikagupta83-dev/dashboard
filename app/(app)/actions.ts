@@ -380,6 +380,16 @@ export async function logWeight(f: FormData) {
   done("/fitness");
 }
 
+/** Removes a weigh-in (e.g. a wrong one that came from Apple Health). Delete it in Health too, or it comes back. */
+export async function deleteWeight(f: FormData) {
+  await guard();
+  const day = str(f, "day");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+  const s = await sql();
+  await s`delete from bodyweight where day = ${day}`;
+  done("/fitness");
+}
+
 // ---------------------------------------------------------------- settings
 export async function saveList(f: FormData) {
   await guard();

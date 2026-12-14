@@ -4,7 +4,7 @@ import { hasDatabase } from "@/lib/db";
 import { addDays, niceDate, todayISO, WD, weekStart, weekday } from "@/lib/dates";
 import { bodyweight, exercises, healthDays, lastTime, muscleTargets, plan, sessions, setsForExercise, thisWeeksSets } from "@/lib/data";
 import { isPersonalBest, nextTarget, progressByDay, rollingAverage, setsPerMuscle } from "@/lib/fitness";
-import { logWeight, startSession } from "../actions";
+import { logWeight, deleteWeight, startSession } from "../actions";
 
 export default async function Fitness({ searchParams }: { searchParams: Promise<{ ex?: string; metric?: string }> }) {
   if (!hasDatabase()) return <NotReady />;
@@ -164,6 +164,19 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
             <input id="kg" name="kg" inputMode="decimal" placeholder="Today's weight (kg)" />
             <button type="submit" className="dark">Save</button>
           </form>
+          {weights.length > 0 && (
+            <details>
+              <summary>Recent weigh-ins (fix or delete one)</summary>
+              <ul className="list" style={{ marginTop: 6 }}>
+                {[...weights].reverse().slice(0, 10).map((w) => (
+                  <li key={w.day} className="between small">
+                    <span>{niceDate(w.day, { weekday: "short", day: "numeric", month: "short" })} · <b>{w.kg} kg</b> <span className="muted">· {w.source === "site" ? "typed here" : "Apple Health"}</span></span>
+                    <form action={deleteWeight}><input type="hidden" name="day" value={w.day} /><button type="submit" className="ghost small" aria-label={`Delete ${w.kg} kg on ${w.day}`}>Delete</button></form>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           {h && (
             <p className="small muted">
               From Apple Health, {niceDate(h.day, { weekday: "short", day: "numeric", month: "short" })}:
