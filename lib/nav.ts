@@ -9,7 +9,7 @@ export const NAV = [
   { href: "/books", label: "Books" },
   { href: "/study", label: "Study" },
   { href: "/boards", label: "Mood boards" },
-  { href: "/inbox", label: "Inbox" },
+  { href: "/inbox", label: "Tangled thoughts" },
   { href: "/reading", label: "Reading & music" },
   { href: "/settings", label: "Settings" },
 ];

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { auth, isAllowed, signOut } from "@/auth";
-import { guessKind } from "@/lib/sorting";
+import { guessKind, KINDS } from "@/lib/sorting";
 import { setSetting, sql } from "@/lib/db";
 import { addDays, todayISO, weekday } from "@/lib/dates";
 import { addTask, createEvent, deleteEvent, setTaskDone, updateEvent } from "@/lib/google";
@@ -153,7 +153,21 @@ export async function addInboxNote(f: FormData) {
   const body = str(f, "body");
   if (!body) return;
   const s = await sql();
-  await s`insert into inbox (source, body, kind) values ('dashboard', ${body}, ${guessKind(body)})`;
+  // The same note twice in a day (a double tap, or sent twice) is only kept once.
+  const [dupe] = await s`select id from inbox where not done and lower(trim(body)) = lower(${body}) and created_at > now() - interval '1 day' limit 1`;
+  if (!dupe) await s`insert into inbox (source, body, kind) values ('dashboard', ${body.slice(0, 4000)}, ${guessKind(body)})`;
+  done("/inbox");
+}
+
+/** Edit a note in Tangled thoughts: its words and its folder. */
+export async function updateInboxNote(f: FormData) {
+  await guard();
+  const id = Number(f.get("id"));
+  const body = str(f, "body").slice(0, 4000);
+  const kind = str(f, "kind");
+  if (!id || !body) return;
+  const s = await sql();
+  await s`update inbox set body = ${body}, kind = ${(KINDS as readonly string[]).includes(kind) ? kind : guessKind(body)} where id = ${id}`;
   done("/inbox");
 }
 

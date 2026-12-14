@@ -11,7 +11,8 @@ import { nudges } from "@/lib/nudges";
 import { currentPalette } from "@/lib/palette";
 import { listBoards, listPins, pinterestConnected } from "@/lib/pinterest";
 import { latestPosts } from "@/lib/substack";
-import { addInboxNote, toggleHabit, toggleTask } from "./actions";
+import { inboxDone, quickAddTask, toggleHabit, toggleTask } from "./actions";
+import { KIND_LABELS, type Kind } from "@/lib/sorting";
 
 async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
   try {
@@ -66,7 +67,9 @@ export default async function Today() {
   const reading = bookList.find((b) => b.status === "reading");
   const lastWeight = weights[weights.length - 1];
   const openTasks = (tasks.data ?? []).filter((t) => !t.done);
-  const dueTasks = openTasks.filter((t) => !t.due || t.due.slice(0, 10) <= today).slice(0, 6);
+  const dueAll = openTasks.filter((t) => !t.due || t.due.slice(0, 10) <= today);
+  const dueTasks = dueAll.slice(0, 10);
+  const laterTasks = openTasks.length - dueTasks.length;
   const streaks = await Promise.all(habits.map((h) => safe(() => streak(h.id), 0)));
   const nudgeList = nudges({
     today,
@@ -83,11 +86,6 @@ export default async function Today() {
           <div className="label">{niceDate(today)} · {palette.name}</div>
           <h1>{greeting()}{firstName ? `, ${firstName}` : ""}.</h1>
         </div>
-        <form className="inline" action={addInboxNote} style={{ minWidth: 280, flex: "0 1 420px" }}>
-          <label className="sr" htmlFor="quick">Quick note</label>
-          <input id="quick" name="body" placeholder="Capture a task, idea or reminder…" />
-          <button type="submit">Add</button>
-        </form>
       </header>
 
       {nudgeList.length > 0 && (
@@ -113,7 +111,7 @@ export default async function Today() {
         </section>
 
         <section className="card s5">
-          <div className="card-head"><span className="label">Today · Google Calendar</span><a href="/calendar">Month view</a></div>
+          <div className="card-head"><span className="label">Today · Google Calendar</span><a href="/calendar?view=week">This week</a></div>
           {events.error && <p className="small muted">{events.error}</p>}
           {(events.data ?? []).length === 0 && !events.error && <p className="muted">Nothing in your calendar today.</p>}
           {(events.data ?? []).slice(0, 6).map((e) => (
@@ -127,27 +125,53 @@ export default async function Today() {
           ))}
         </section>
 
+        <section className="card s12 first-on-phone" aria-label="To-dos and tangled thoughts">
+          <div className="split">
+            <div className="stack">
+              <div className="card-head"><span className="label">To-dos · Google Tasks</span><a href="/tasks">All to-dos</a></div>
+              <form className="inline" action={quickAddTask}>
+                <label className="sr" htmlFor="new-task">New to-do</label>
+                <input id="new-task" name="title" placeholder="Add a to-do" />
+                <button type="submit" className="small">Add</button>
+              </form>
+              {tasks.error && <p className="small muted">{tasks.error}</p>}
+              {dueTasks.length === 0 && !tasks.error && <p className="muted">Nothing due. Lovely.</p>}
+              {dueTasks.map((t) => (
+                <form key={t.id} action={toggleTask} className="check">
+                  <input type="hidden" name="list" value={t.list} />
+                  <input type="hidden" name="id" value={t.id} />
+                  <input type="hidden" name="done" value="1" />
+                  <button type="submit" className="hbtn" aria-label={`Mark ${t.title} done`} />
+                  <span>{t.title}{t.due && t.due.slice(0, 10) < today ? <span className="small muted"> · overdue</span> : null}</span>
+                </form>
+              ))}
+              {laterTasks > 0 && <a className="small" href="/tasks">{laterTasks} more coming up</a>}
+            </div>
+            <div className="stack">
+              <div className="card-head"><span className="label">Tangled thoughts</span><a href="/inbox">All notes</a></div>
+              {notes.length === 0 && <p className="muted small">Tap the round + button (bottom right) to jot something down. Anything you email or text in lands here too.</p>}
+              <ul className="list">
+                {notes.slice(0, 8).map((n) => (
+                  <li key={n.id} className="between" style={{ alignItems: "flex-start" }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <span className="chip">{KIND_LABELS[n.kind as Kind] ?? n.kind}</span>{" "}
+                      <span style={{ overflowWrap: "anywhere" }}>{n.body.split("\n")[0].slice(0, 140)}</span>
+                    </div>
+                    <form action={inboxDone}><input type="hidden" name="id" value={n.id} /><button className="ghost small" type="submit">Done</button></form>
+                  </li>
+                ))}
+              </ul>
+              {notes.length > 8 && <a className="small" href="/inbox">{notes.length - 8} more</a>}
+            </div>
+          </div>
+        </section>
+
         <section className="card s4">
           <div className="card-head"><span className="label">Fitness</span><a href="/fitness">Open</a></div>
           <h3>{todayPlan ? `${todayPlan.title}${todayPlan.focus ? ` · ${todayPlan.focus}` : ""}` : "Rest day"}</h3>
           {todayPlan && <p className="small muted">{todayPlan.time} · {todayPlan.exercises.slice(0, 3).join(", ")}{todayPlan.exercises.length > 3 ? "…" : ""}</p>}
           <div className="between small"><span>Bodyweight</span><span>{lastWeight ? `${lastWeight.kg} kg · ${niceDate(lastWeight.day, { day: "numeric", month: "short" })}` : <a href="/fitness#weight">Log today</a>}</span></div>
           <a className="btn" href="/fitness">{todayPlan ? "Start session" : "See progress"}</a>
-        </section>
-
-        <section className="card s4">
-          <div className="card-head"><span className="label">To-dos · Google Tasks</span><a href="/tasks">All</a></div>
-          {tasks.error && <p className="small muted">{tasks.error}</p>}
-          {dueTasks.length === 0 && !tasks.error && <p className="muted">Nothing due. Lovely.</p>}
-          {dueTasks.map((t) => (
-            <form key={t.id} action={toggleTask} className="check">
-              <input type="hidden" name="list" value={t.list} />
-              <input type="hidden" name="id" value={t.id} />
-              <input type="hidden" name="done" value="1" />
-              <button type="submit" className="hbtn" aria-label={`Mark ${t.title} done`} />
-              <span>{t.title}</span>
-            </form>
-          ))}
         </section>
 
         <section className="card s4">
@@ -221,15 +245,6 @@ export default async function Today() {
           {posts.slice(0, 2).map((p) => (
             <a key={p.link} href={p.link} className="small" style={{ color: "inherit" }}>{p.title} <span className="muted">· {p.publication}</span></a>
           ))}
-        </section>
-
-        <section className="card s4">
-          <div className="card-head"><span className="label">Captured</span><a href="/inbox">Inbox</a></div>
-          {notes.length === 0 ? (
-            <p className="muted small">Anything you email, text or add above lands here to sort.</p>
-          ) : (
-            notes.slice(0, 4).map((n) => <div key={n.id} className="small">{n.body.split("\n")[0].slice(0, 90)} <span className="muted">· {n.source}</span></div>)
-          )}
         </section>
 
         <section className="card s4">

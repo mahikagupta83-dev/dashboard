@@ -5,13 +5,15 @@ import { quickAddEvent } from "../actions";
 export default async function Calendar({ searchParams }: { searchParams: Promise<{ m?: string; view?: string; d?: string }> }) {
   const sp = await searchParams;
   const today = todayISO();
-  const view = sp.view === "day" ? "day" : "month";
+  const view = sp.view === "day" ? "day" : sp.view === "week" ? "week" : "month";
   const month = sp.m && /^\d{4}-\d{2}$/.test(sp.m) ? sp.m : today.slice(0, 7);
   const first = `${month}-01`;
   const gridStart = weekStart(first);
   const days = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
   const day = sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : today;
-  const range = view === "month" ? [gridStart, addDays(gridStart, 42)] : [day, addDays(day, 1)];
+  const ws = weekStart(day);
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
+  const range = view === "month" ? [gridStart, addDays(gridStart, 42)] : view === "week" ? [ws, addDays(ws, 7)] : [day, addDays(day, 1)];
   const events = await tryGoogle(() => listEvents(londonMidnight(range[0]), londonMidnight(range[1])));
   const list = events.data ?? [];
   const on = (d: string) => list.filter((e) => (e.allDay ? e.start <= d && d < e.end : todayOfDate(e.start) === d));
@@ -23,12 +25,18 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
       <header className="between" style={{ alignItems: "flex-end" }}>
         <div>
           <div className="label">Google Calendar</div>
-          <h1>{view === "month" ? niceDate(first, { month: "long", year: "numeric" }) : niceDate(day)}</h1>
+          <h1>{view === "month" ? niceDate(first, { month: "long", year: "numeric" }) : view === "week" ? `Week of ${niceDate(ws, { day: "numeric", month: "long" })}` : niceDate(day)}</h1>
         </div>
         <div className="row">
           <a className="pill" aria-current={view === "day" ? "true" : undefined} href={`/calendar?view=day&d=${day}`}>Day</a>
+          <a className="pill" aria-current={view === "week" ? "true" : undefined} href={`/calendar?view=week&d=${day}`}>Week</a>
           <a className="pill" aria-current={view === "month" ? "true" : undefined} href={`/calendar?m=${month}`}>Month</a>
-          {view === "month" ? (
+          {view === "week" ? (
+            <>
+              <a className="pill" href={`/calendar?view=week&d=${addDays(ws, -7)}`} aria-label="Previous week">‹</a>
+              <a className="pill" href={`/calendar?view=week&d=${addDays(ws, 7)}`} aria-label="Next week">›</a>
+            </>
+          ) : view === "month" ? (
             <>
               <a className="pill" href={`/calendar?m=${prev.toISOString().slice(0, 7)}`} aria-label="Previous month">‹</a>
               <a className="pill" href={`/calendar?m=${next.toISOString().slice(0, 7)}`} aria-label="Next month">›</a>
@@ -43,7 +51,23 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
       </header>
       {events.error && <p className="error">{events.error}</p>}
 
-      {view === "month" ? (
+      {view === "week" ? (
+        <div className="wk" aria-label="Week">
+          {weekDays.map((d) => {
+            const evs = on(d);
+            return (
+              <section key={d} className={d === today ? "today" : ""} aria-label={niceDate(d)}>
+                <a href={`/calendar?view=day&d=${d}`} style={{ color: "inherit", textDecoration: "none" }}>
+                  <div className="label">{niceDate(d, { weekday: "short" })}</div>
+                  <div className="serif" style={{ fontSize: 26 }}>{Number(d.slice(8))}</div>
+                </a>
+                {evs.length === 0 && <span className="small muted">Free</span>}
+                {evs.map((e) => <a key={e.id + d} className="ev" href={e.link}><b>{e.allDay ? "All day" : timeOf(e.start)}</b> {e.title}</a>)}
+              </section>
+            );
+          })}
+        </div>
+      ) : view === "month" ? (
         <section aria-label="Month">
           <div className="month" style={{ marginBottom: 6 }}>{WD.map((w) => <span key={w} className="label" style={{ background: "none", border: 0, minHeight: 0 }}>{w}</span>)}</div>
           <div className="month">

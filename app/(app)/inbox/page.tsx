@@ -5,7 +5,7 @@ import { hasDatabase } from "@/lib/db";
 import { inbox } from "@/lib/data";
 import { checkEmailIn } from "@/lib/emailin";
 import { KIND_LABELS, KINDS, type Kind } from "@/lib/sorting";
-import { addInboxNote, inboxDone, inboxToTask } from "../actions";
+import { addInboxNote, inboxDone, inboxToTask, updateInboxNote } from "../actions";
 
 /** Shows web links in a note as tappable links. */
 function WithLinks({ text }: { text: string }) {
@@ -34,7 +34,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   const email = (process.env.ALLOWED_EMAIL ?? "you@gmail.com").replace("@", "+dashboard@");
   return (
     <>
-      <header><div className="label">Inbox</div><h1>Everything you captured</h1></header>
+      <header><div className="label">Everything you captured</div><h1>Tangled thoughts</h1></header>
       <section className="card soft">
         <p><b>Email anything to {email}</b> from your Gmail and it lands here, sorted into to-dos, reminders, events, research, ideas or notes. To-dos and reminders also go into Google Tasks.</p>
         <p className="small muted">To choose the folder yourself, start the subject with <b>Research:</b>, <b>Note:</b>, <b>Idea:</b>, <b>Remind:</b> or <b>To-do:</b>. Links you send can be tapped here.</p>
@@ -60,6 +60,21 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
               <div style={{ flex: 1, minWidth: 0 }}>
                 <span className="chip">{KIND_LABELS[i.kind as Kind] ?? i.kind}</span> <span className="small muted">from {i.source} · {new Date(i.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}</span>
                 <p style={{ whiteSpace: "pre-wrap", marginTop: 4 }}><WithLinks text={i.body} /></p>
+                <details style={{ marginTop: 6 }}>
+                  <summary>Edit</summary>
+                  <form className="stack" action={updateInboxNote} style={{ marginTop: 8 }}>
+                    <input type="hidden" name="id" value={i.id} />
+                    <label className="sr" htmlFor={`edit-${i.id}`}>Note</label>
+                    <textarea id={`edit-${i.id}`} name="body" defaultValue={i.body} />
+                    <div className="row">
+                      <label className="sr" htmlFor={`kind-${i.id}`}>Folder</label>
+                      <select id={`kind-${i.id}`} name="kind" defaultValue={i.kind} style={{ width: "auto" }}>
+                        {KINDS.map((k) => <option key={k} value={k}>{KIND_LABELS[k]}</option>)}
+                      </select>
+                      <button type="submit" className="small">Save</button>
+                    </div>
+                  </form>
+                </details>
               </div>
               <div className="row">
                 {i.kind !== "task" && i.kind !== "reminder" && (

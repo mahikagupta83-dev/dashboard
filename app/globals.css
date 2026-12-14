@@ -3,7 +3,7 @@
 html, body { margin: 0; background: var(--ground); color: var(--ink); }
 body { font-family: var(--font-sans), system-ui, sans-serif; font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
 a { color: var(--accent); }
-h1, h2, h3, .serif { font-family: var(--font-serif), Georgia, serif; font-weight: 400; margin: 0; }
+h1, h2, h3, .serif { font-family: var(--display), Georgia, serif; font-weight: 400; margin: 0; }
 h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.05; }
 h2 { font-size: 24px; }
 h3 { font-size: 19px; }
@@ -12,7 +12,7 @@ img { max-width: 100%; display: block; }
 
 .shell { display: flex; min-height: 100dvh; }
 .side { width: 232px; flex-shrink: 0; border-right: 1px solid var(--line); padding: 28px 16px; display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; height: 100dvh; overflow-y: auto; }
-.side .brand { font-family: var(--font-serif), serif; font-size: 26px; padding: 0 12px 20px; color: var(--ink); text-decoration: none; }
+.side .brand { font-family: var(--display), serif; font-size: 26px; padding: 0 12px 20px; color: var(--ink); text-decoration: none; }
 .side a.nav { display: block; padding: 10px 12px; border-radius: 12px; text-decoration: none; color: var(--ink); font-size: 14px; }
 .side a.nav[aria-current="page"] { background: var(--ink); color: var(--ground); font-weight: 500; }
 .side .foot { margin-top: auto; font-size: 12px; color: var(--muted); padding: 12px; }
@@ -119,3 +119,82 @@ header.between { flex-wrap: wrap; }
 .when{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .when input{width:auto;padding:6px 10px;font-size:14px}
 .when input[name="minutes"]{width:56px;text-align:center}
+
+/* ------------------------------------------------------------------ Maximalist layer
+   Bold colour, thick ink outlines, hard shadows, and a colour "pop" per card that cycles
+   through the quarter's four pops. Everything still comes from the palette (lib/theme.ts). */
+body {
+  background-color: var(--ground);
+  background-image:
+    radial-gradient(color-mix(in srgb, var(--pop2) 22%, transparent) 1.6px, transparent 1.8px),
+    radial-gradient(color-mix(in srgb, var(--pop3) 26%, transparent) 1.6px, transparent 1.8px);
+  background-size: 28px 28px, 28px 28px;
+  background-position: 0 0, 14px 14px;
+  background-attachment: fixed;
+}
+h1 { font-size: clamp(38px, 6vw, 68px); line-height: 1; letter-spacing: -.01em; }
+h1, h2, h3, .serif { font-weight: 400; }
+main h1 { text-shadow: 3px 3px 0 var(--pop3); }
+.label { color: var(--ink); letter-spacing: .14em; }
+
+/* Sidebar and bottom bar: a solid block of ink with pops for where you are */
+.side { background: var(--ink); color: var(--ground); border-right: 0; }
+.side .brand { color: var(--pop3); font-size: 32px; }
+.side a.nav { color: var(--ground); font-weight: 500; }
+.side a.nav:hover { background: color-mix(in srgb, var(--ground) 12%, transparent); }
+.side a.nav[aria-current="page"] { background: var(--pop3); color: var(--ink); font-weight: 700; }
+.side .foot { color: color-mix(in srgb, var(--ground) 70%, transparent); }
+@media (max-width: 860px) {
+  .bottom { background: var(--ink); border-top: 0; }
+  .bottom a { color: color-mix(in srgb, var(--ground) 75%, transparent); }
+  .bottom a[aria-current="page"] { color: var(--pop3); font-weight: 700; }
+}
+
+/* Cards: ink outline, hard shadow, a thick colour band on top */
+.card { --pop: var(--pop1); border: 2px solid var(--ink); border-top: 10px solid var(--pop); box-shadow: 5px 5px 0 var(--ink); border-radius: 18px; }
+.grid > :nth-child(4n+2) { --pop: var(--pop2); }
+.grid > :nth-child(4n+3) { --pop: var(--pop3); }
+.grid > :nth-child(4n+4) { --pop: var(--pop4); }
+.card-head .label { background: color-mix(in srgb, var(--pop) 22%, var(--card)); padding: 4px 10px; border-radius: 999px; }
+.card.soft { background: color-mix(in srgb, var(--pop2) 16%, var(--card)); border-color: var(--ink); border-top-color: var(--pop2); }
+.card.dark { border-top-color: var(--pop3); }
+.hero { border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); }
+.hero .quote { background: var(--ink); border: 2px solid var(--pop3); }
+
+/* Buttons and fields */
+button, .btn { border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); font-weight: 700; }
+button:active, .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+button.ghost, .btn.ghost { border: 2px solid var(--ink); font-weight: 600; }
+button.link, .hbtn { box-shadow: none; }
+button.link { border: 0; }
+input, textarea, select { border: 2px solid var(--ink); }
+.pill { border: 2px solid var(--ink); font-weight: 600; }
+.pill[aria-current="true"] { background: var(--ink); color: var(--pop3); border-color: var(--ink); }
+.chip { background: color-mix(in srgb, var(--pop, var(--pop2)) 25%, var(--card)); border: 1.5px solid var(--ink); }
+.event { background: color-mix(in srgb, var(--pop, var(--pop1)) 14%, var(--card)); border: 1.5px solid var(--ink); }
+.hbtn { border: 2px solid var(--ink); }
+.list li { border-bottom: 1.5px dashed color-mix(in srgb, var(--ink) 35%, transparent); }
+.month > div, .week > * { border: 2px solid var(--ink); }
+.month .ev { background: color-mix(in srgb, var(--pop2) 22%, var(--card)); }
+.bar { background: color-mix(in srgb, var(--ink) 12%, transparent); border: 1.5px solid var(--ink); }
+.bar > span { background: var(--pop, var(--accent)); }
+
+/* Floating "jot it down" button, on every page */
+.jot { position: fixed; right: 20px; bottom: 24px; z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.jot > button { width: 60px; height: 60px; border-radius: 50%; padding: 0; font-size: 30px; line-height: 1; background: var(--pop3); color: var(--ink); }
+.jot form { background: var(--card); border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); border-radius: 18px; padding: 14px; width: min(360px, calc(100vw - 40px)); display: flex; flex-direction: column; gap: 10px; }
+.jot .saved { background: var(--ink); color: var(--ground); padding: 8px 14px; border-radius: 999px; font-size: 13px; }
+@media (max-width: 860px) { .jot { bottom: calc(76px + env(safe-area-inset-bottom)); right: 14px; } }
+
+/* Calendar week view */
+.wk { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.wk > section { background: var(--card); border: 2px solid var(--ink); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 160px; min-width: 0; }
+.wk > section.today { box-shadow: 4px 4px 0 var(--pop1); }
+.wk .ev { display: block; font-size: 12px; background: color-mix(in srgb, var(--pop2) 20%, var(--card)); border-radius: 8px; padding: 4px 6px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+@media (max-width: 860px) { .wk { grid-template-columns: 1fr; } .wk > section { min-height: 0; } }
+
+/* Today: big to-do section with notes beside it */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 700px) { .split { grid-template-columns: 1fr; } }
+.grid > .card { background: color-mix(in srgb, var(--pop) 7%, var(--card)); }
+@media (max-width: 700px) { .grid > .first-on-phone { order: -1; } }

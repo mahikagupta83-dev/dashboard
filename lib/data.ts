@@ -72,6 +72,11 @@ export async function inbox(includeDone = false) {
 
 export async function addToInbox(source: string, body: string, kind = "note", externalId?: string) {
   const s = await sql();
+  if (!externalId) {
+    // The same note twice in a day is only kept once.
+    const [dupe] = await s`select id from inbox where not done and lower(trim(body)) = lower(trim(${body})) and created_at > now() - interval '1 day' limit 1`;
+    if (dupe) return;
+  }
   await s`insert into inbox (source, body, kind, external_id) values (${source}, ${body}, ${kind}, ${externalId ?? null})
           on conflict (external_id) do nothing`;
 }

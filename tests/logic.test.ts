@@ -94,7 +94,8 @@ test("Google keys are locked before saving", () => {
 test("only colour codes reach the page styles", () => {
   const bad = { ...SEASONS[4], accent: "red}</style><script>alert(1)</script>" };
   assert.ok(!paletteCss(bad).includes("script"));
-  assert.ok(paletteCss(SEASONS[4]).includes("#3F5A47"));
+  assert.ok(paletteCss(SEASONS[4]).includes("#7B1E5A"));
+  assert.ok(paletteCss(SEASONS[4]).includes("--display:var(--font-q4)"));
 });
 
 import { amount, isoDay, weightKg } from "../lib/healthsync.ts";
@@ -122,4 +123,19 @@ test("emailed-in notes are filed", () => {
   assert.equal(guessKind("Parking is on level 3"), "note");
   assert.equal(taggedKind("Research: sleep and recovery")?.rest, "sleep and recovery");
   assert.equal(taggedKind("Readings for Monday"), null);
+});
+
+test("every season's colours are readable", () => {
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  for (const p of Object.values(SEASONS)) {
+    assert.ok(contrast(p.ink, p.ground) >= 7, `${p.name} text`);
+    assert.ok(contrast(p.muted, p.ground) >= 4.5, `${p.name} muted text`);
+    assert.ok(contrast(p.muted, p.card) >= 4.5, `${p.name} muted on cards`);
+    assert.ok(contrast("#FFFFFF", p.accent) >= 4.5, `${p.name} buttons`);
+    assert.ok(contrast(p.ink, p.pops[2]) >= 4.5, `${p.name} current page in menu`);
+  }
 });

@@ -1,3 +1,4 @@
+import { JotButton } from "@/components/JotButton";
 import { BottomNav, SideNav } from "@/components/Nav";
 import { requireUser } from "@/lib/session";
 
@@ -13,6 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="foot">Signed in with Google. Only you can open this.</div>
       </aside>
       <main className="main">{children}</main>
+      <JotButton />
       <BottomNav />
     </div>
   );
