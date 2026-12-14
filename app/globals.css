@@ -270,3 +270,37 @@ input, textarea, select { border: 1px solid color-mix(in srgb, var(--line) 90%, 
 .pin::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 30px; background: url(/lace.svg) repeat-x 0 0 / 75px 30px; transform: scaleY(-1); filter: drop-shadow(0 -1px 1px color-mix(in srgb, var(--ink) 50%, transparent)); pointer-events: none; }
 .pin-empty { background: radial-gradient(120% 90% at 30% 10%, color-mix(in srgb, var(--accent) 80%, #fff 6%), var(--ink) 80%); color: var(--card) !important; }
 .pin-empty .serif { font-style: italic; }
+
+/* ------------------------------------------------------------------ Editorial rebel layer
+   Chosen 14 Dec. Heavy wonky italic headlines, typewriter labels and buttons, square cream cards
+   with an offset frame shadow and corner brackets, polaroid pins with tape. Colours still come
+   from the quarter's palette. */
+:root { --display: var(--font-display); }
+h1, h2, h3, .serif, .side .brand { font-family: var(--font-display), Georgia, serif; font-weight: 900; font-style: italic;
+  font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144; letter-spacing: -.03em; }
+h1 { font-size: clamp(44px, 7vw, 96px); line-height: .9; }
+main h1::after { display: none; }
+.label, button, .btn, .pill, .chip, .bottom a, table.t thead th, .habits-wide th {
+  font-family: var(--font-mono), ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.label { font-weight: 700; }
+.chip { font-style: normal; }
+.side { background: var(--ink); }
+.side a.nav[aria-current="page"] { font-style: normal; }
+
+.card { border: 1.5px solid var(--ink); border-radius: 0;
+  box-shadow: 10px 10px 0 -1.5px var(--pop2), 10px 10px 0 0 var(--ink); }
+.card-head { border-bottom: 1.5px solid var(--ink); }
+.card::before, .card::after { content: ""; position: absolute; width: 22px; height: 22px; border: 1.5px solid var(--accent); pointer-events: none; }
+.card::before { top: 6px; left: 6px; border-right: 0; border-bottom: 0; }
+.card::after { bottom: 6px; right: 6px; border-left: 0; border-top: 0; }
+.lace > .card-head:first-child { border-radius: 0; }
+
+button, .btn { border-radius: 0; }
+button:not(.ghost):not(.link):not(.hbtn), .btn:not(.ghost) { background: var(--ink); color: var(--card); }
+.jot > button { border-radius: 0; }
+input, textarea, select { border-radius: 0; }
+
+.pin { transform: rotate(-2deg); border: 12px solid #fff; border-bottom-width: 40px; outline: 0; }
+.t-pin2 { transform: rotate(2.5deg); }
+.pin::before { content: ""; position: absolute; top: -14px; left: 40%; width: 70px; height: 24px; background: color-mix(in srgb, var(--pop2) 70%, transparent); transform: rotate(-4deg); z-index: 2; }
+@media (prefers-reduced-motion: no-preference) { .pin { transition: transform .2s; } .pin:hover { transform: rotate(0); } }
