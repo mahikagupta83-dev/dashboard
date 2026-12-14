@@ -41,6 +41,10 @@ create table if not exists journal (id serial primary key, day date not null def
   kind text not null default 'daily', prompt text not null default '', body text not null,
   created_at timestamptz default now());
 
+create table if not exists substack_ideas (id serial primary key, title text not null, notes text not null default '',
+  status text not null default 'idea', link text, source text not null default 'dashboard',
+  created_at timestamptz default now(), updated_at timestamptz default now());
+
 create table if not exists inbox (id serial primary key, source text not null, body text not null,
   kind text not null default 'note', done boolean not null default false, external_id text unique,
   created_at timestamptz default now());

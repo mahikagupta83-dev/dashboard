@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { auth, isAllowed, signOut } from "@/auth";
 import { guessKind, KINDS } from "@/lib/sorting";
+import { addSubstackIdea, SUBSTACK_STATUSES } from "@/lib/data";
 import { setSetting, sql } from "@/lib/db";
 import { addDays, todayISO, weekday } from "@/lib/dates";
 import { addTask, createEvent, deleteEvent, setTaskDone, updateEvent } from "@/lib/google";
@@ -152,6 +153,11 @@ export async function addInboxNote(f: FormData) {
   await guard();
   const body = str(f, "body");
   if (!body) return;
+  if (guessKind(body) === "substack") {
+    await addSubstackIdea(body);
+    done("/inbox", "/substack-ideas");
+    return;
+  }
   const s = await sql();
   // The same note twice in a day (a double tap, or sent twice) is only kept once.
   const [dupe] = await s`select id from inbox where not done and lower(trim(body)) = lower(${body}) and created_at > now() - interval '1 day' limit 1`;
@@ -167,8 +173,43 @@ export async function updateInboxNote(f: FormData) {
   const kind = str(f, "kind");
   if (!id || !body) return;
   const s = await sql();
+  if (kind === "substack") {
+    // Moving a note to Substack ideas: it leaves Tangled thoughts and becomes an idea.
+    await addSubstackIdea(body);
+    await s`update inbox set done = true where id = ${id}`;
+    done("/inbox", "/substack-ideas");
+    return;
+  }
   await s`update inbox set body = ${body}, kind = ${(KINDS as readonly string[]).includes(kind) ? kind : guessKind(body)} where id = ${id}`;
   done("/inbox");
+}
+
+// ---------------------------------------------------------------- Substack ideas
+export async function addIdea(f: FormData) {
+  await guard();
+  const title = str(f, "title");
+  if (!title) return;
+  await addSubstackIdea(`${title}\n${str(f, "notes")}`);
+  done("/substack-ideas");
+}
+
+export async function updateIdea(f: FormData) {
+  await guard();
+  const id = Number(f.get("id"));
+  const title = str(f, "title").slice(0, 200);
+  if (!id || !title) return;
+  const status = (SUBSTACK_STATUSES as readonly string[]).includes(str(f, "status")) ? str(f, "status") : "idea";
+  const link = /^https?:\/\//.test(str(f, "link")) ? str(f, "link").slice(0, 500) : null;
+  const s = await sql();
+  await s`update substack_ideas set title = ${title}, notes = ${str(f, "notes").slice(0, 8000)}, status = ${status}, link = ${link}, updated_at = now() where id = ${id}`;
+  done("/substack-ideas");
+}
+
+export async function deleteIdea(f: FormData) {
+  await guard();
+  const s = await sql();
+  await s`delete from substack_ideas where id = ${Number(f.get("id"))}`;
+  done("/substack-ideas");
 }
 
 // ---------------------------------------------------------------- Google Tasks & Calendar

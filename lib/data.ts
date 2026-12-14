@@ -1,4 +1,4 @@
-import { sql } from "@/lib/db";
+import { getSetting, setSetting, sql } from "@/lib/db";
 import { addDays, todayISO, weekStart } from "@/lib/dates";
 import { DEFAULT_SETS_PER_WEEK, MUSCLES, STARTER_EXERCISES, STARTER_PLAN } from "@/lib/fitness";
 
@@ -70,8 +70,49 @@ export async function inbox(includeDone = false) {
   return rows as unknown as { id: number; source: string; body: string; kind: string; done: boolean; created_at: Date }[];
 }
 
+// ---------------------------------------------------------------- Substack ideas
+export const SUBSTACK_STATUSES = ["idea", "drafting", "published"] as const;
+
+const STARTER_IDEAS: [string, string][] = [
+  ["The Overload Diaries", "A strength-training log for women: each week, the numbers, what moved and what didn't. Use the dashboard's charts as screenshots."],
+  ["Quarterly Colour", "Each season: the mood board, the palette, what I'm reading and the goals for the quarter."],
+  ["Tangled Thoughts", "A weekly round-up of the best bits from my notes: research rabbit holes, links, half-formed ideas."],
+  ["Built, not bought", "Building my own tools (the finance app, this dashboard) as a non-coder."],
+  ["London on a budget-ish", "A monthly look at where the money went, from the finance app's totals only."],
+];
+
+export async function substackIdeas() {
+  const s = await sql();
+  if (!(await getSetting<boolean>("substack_seeded", false))) {
+    await setSetting("substack_seeded", true);
+    for (const [title, notes] of STARTER_IDEAS) await s`insert into substack_ideas (title, notes, source, updated_at) values (${title}, ${notes}, 'example', now() - interval '1 minute')`;
+  }
+  const rows = await s`select * from substack_ideas order by case status when 'drafting' then 0 when 'idea' then 1 else 2 end, updated_at desc`;
+  return rows as unknown as { id: number; title: string; notes: string; status: string; link: string | null; source: string; updated_at: Date }[];
+}
+
+/** A note that starts with "Substack:" becomes a Substack idea: first line is the title, the rest are notes. */
+export async function addSubstackIdea(text: string, source = "dashboard") {
+  const clean = text.replace(/^\s*(substack|post idea)\b[\s:\-–]*/i, "").trim();
+  if (!clean) return;
+  const [title, ...rest] = clean.split("\n");
+  const s = await sql();
+  const [dupe] = await s`select id from substack_ideas where lower(title) = lower(${title.trim().slice(0, 200)}) limit 1`;
+  if (dupe) return;
+  await s`insert into substack_ideas (title, notes, source) values (${title.trim().slice(0, 200)}, ${rest.join("\n").trim().slice(0, 8000)}, ${source})`;
+}
+
 export async function addToInbox(source: string, body: string, kind = "note", externalId?: string) {
   const s = await sql();
+  if (kind === "substack") {
+    if (externalId) {
+      // Remember the email was handled, so it isn't added again on the next check.
+      const [seen] = await s`select id from inbox where external_id = ${externalId}`;
+      if (seen) return;
+      await s`insert into inbox (source, body, kind, external_id, done) values (${source}, ${body}, 'substack', ${externalId}, true)`;
+    }
+    return addSubstackIdea(body, source);
+  }
   if (!externalId) {
     // The same note twice in a day is only kept once.
     const [dupe] = await s`select id from inbox where not done and lower(trim(body)) = lower(trim(${body})) and created_at > now() - interval '1 day' limit 1`;

@@ -37,7 +37,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
       <header><div className="label">Everything you captured</div><h1>Tangled thoughts</h1></header>
       <section className="card soft">
         <p><b>Email anything to {email}</b> from your Gmail and it lands here, sorted into to-dos, reminders, events, research, ideas or notes. To-dos and reminders also go into Google Tasks.</p>
-        <p className="small muted">To choose the folder yourself, start the subject with <b>Research:</b>, <b>Note:</b>, <b>Idea:</b>, <b>Remind:</b> or <b>To-do:</b>. Links you send can be tapped here.</p>
+        <p className="small muted">To choose the folder yourself, start the subject with <b>Research:</b>, <b>Note:</b>, <b>Idea:</b>, <b>Remind:</b> or <b>To-do:</b>. Start with <b>Substack:</b> and it goes straight to your <a href="/substack-ideas">Substack ideas</a>. Links you send can be tapped here.</p>
       </section>
       <section className="card">
         <form className="inline" action={addInboxNote}>
@@ -48,7 +48,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
       </section>
       <div className="row">
         <a className="pill" aria-current={kind === null ? "true" : undefined} href="/inbox">All ({all.length})</a>
-        {KINDS.map((k) => (
+        {KINDS.filter((k) => k !== "substack").map((k) => (
           <a key={k} className="pill" aria-current={kind === k ? "true" : undefined} href={`/inbox?kind=${k}`}>{KIND_LABELS[k]} ({count(k)})</a>
         ))}
       </div>

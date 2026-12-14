@@ -139,3 +139,9 @@ test("every season's colours are readable", () => {
     assert.ok(contrast(p.ink, p.pops[2]) >= 4.5, `${p.name} current page in menu`);
   }
 });
+
+test("Substack: notes go to Substack ideas", () => {
+  assert.equal(guessKind("Substack: why I lift heavy"), "substack");
+  assert.equal(guessKind("Post idea - quarterly colour"), "substack");
+  assert.equal(guessKind("Substance over style, always"), "note");
+});

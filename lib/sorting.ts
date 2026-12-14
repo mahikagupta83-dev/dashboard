@@ -1,5 +1,5 @@
 // How things you email or text in get sorted, before (or instead of) asking Claude.
-export const KINDS = ["task", "reminder", "event", "research", "idea", "note"] as const;
+export const KINDS = ["task", "reminder", "event", "research", "idea", "note", "substack"] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** Shown on the Inbox tabs, in this order. */
@@ -10,9 +10,11 @@ export const KIND_LABELS: Record<Kind, string> = {
   research: "Research",
   idea: "Ideas",
   note: "Notes",
+  substack: "Substack ideas",
 };
 
 const TAGS: [RegExp, Kind][] = [
+  [/^(substack|post idea)\b/i, "substack"],
   [/^(research|read|look ?into|explore|interest(ed|ing)?)\b/i, "research"],
   [/^(remind(er| me)?)\b/i, "reminder"],
   [/^(to-?do|task)\b/i, "task"],
