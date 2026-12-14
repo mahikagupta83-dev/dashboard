@@ -1,6 +1,6 @@
 import { askClaude } from "@/lib/claude";
 import { addToInbox } from "@/lib/data";
-import { getSetting, setSetting } from "@/lib/db";
+import { getSetting, setSetting, sql } from "@/lib/db";
 import { addTask, mailText, searchMail } from "@/lib/google";
 import { guessKind, KINDS, taggedKind } from "@/lib/sorting";
 
@@ -23,6 +23,9 @@ export async function checkEmailIn(force = false) {
       if (!already.includes(m.id)) {
         await addTask(sorted.title, { due: sorted.due ?? undefined, notes: body });
         await setSetting("emailin_tasks", [...already.slice(-200), m.id]);
+        // It's sorted into Google Tasks now, so it leaves the kitchen sink.
+        const s = await sql();
+        await s`update inbox set done = true where external_id = ${`gmail:${m.id}`}`;
       }
     }
     added++;

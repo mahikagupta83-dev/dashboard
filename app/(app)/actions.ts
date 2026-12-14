@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { auth, isAllowed, signOut } from "@/auth";
-import { guessKind, KINDS } from "@/lib/sorting";
+import { guessKind, KINDS, taggedKind } from "@/lib/sorting";
 import { addSubstackIdea, SUBSTACK_STATUSES } from "@/lib/data";
 import { setSetting, sql } from "@/lib/db";
 import { addDays, todayISO, weekday } from "@/lib/dates";
@@ -161,8 +161,17 @@ export async function addInboxNote(f: FormData) {
   const s = await sql();
   // The same note twice in a day (a double tap, or sent twice) is only kept once.
   const [dupe] = await s`select id from inbox where not done and lower(trim(body)) = lower(${body}) and created_at > now() - interval '1 day' limit 1`;
-  if (!dupe) await s`insert into inbox (source, body, kind) values ('dashboard', ${body.slice(0, 4000)}, ${guessKind(body)})`;
-  done("/inbox");
+  if (!dupe) {
+    const kind = guessKind(body);
+    // Tangled thoughts is the kitchen sink: to-dos and reminders are sorted straight into Google Tasks.
+    let sorted = false;
+    if (kind === "task" || kind === "reminder") {
+      const title = (taggedKind(body)?.rest ?? body).split("\n")[0].slice(0, 200);
+      sorted = await addTask(title, { notes: body }).then(() => true, () => false);
+    }
+    await s`insert into inbox (source, body, kind, done) values ('dashboard', ${body.slice(0, 4000)}, ${kind}, ${sorted})`;
+  }
+  done("/inbox", "/tasks");
 }
 
 /** Edit a note in Tangled thoughts: its words and its folder. */
