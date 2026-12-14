@@ -114,3 +114,8 @@ header.between { flex-wrap: wrap; }
   .main { overflow-x: hidden; }
 }
 .card-head { flex-wrap: wrap; }
+
+/* Gym schedule: time and length are small, on one quiet line */
+.when{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.when input{width:auto;padding:6px 10px;font-size:14px}
+.when input[name="minutes"]{width:56px;text-align:center}

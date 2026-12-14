@@ -4,7 +4,7 @@ import Google from "next-auth/providers/google";
 import { saveGoogleTokens } from "@/lib/google";
 
 // Only one Google account may sign in: the one in ALLOWED_EMAIL (same rule as the finance app).
-function isAllowed(email: string | null | undefined, verified: unknown) {
+export function isAllowed(email: string | null | undefined, verified: unknown) {
   const allowed = (process.env.ALLOWED_EMAIL ?? "").trim().toLowerCase();
   return allowed !== "" && verified === true && (email ?? "").toLowerCase() === allowed;
 }
@@ -14,7 +14,8 @@ export const GOOGLE_SCOPES = [
   "openid",
   "email",
   "profile",
-  "https://www.googleapis.com/auth/calendar", // read and add events (gym sessions, birthdays)
+  "https://www.googleapis.com/auth/calendar.readonly", // see your calendars and birthdays
+  "https://www.googleapis.com/auth/calendar.events", // add and move events (gym sessions); can't change calendar sharing
   "https://www.googleapis.com/auth/tasks", // two-way to-dos and reminders
   "https://www.googleapis.com/auth/gmail.readonly", // emails that need you, and emailed-in notes
 ].join(" ");
@@ -46,6 +47,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
       }
       return token;
+    },
+    session({ session, token }) {
+      // Remember who signed in, so every page can check it's still the allowed account.
+      if (session.user) session.user.email = (token.email as string) ?? session.user.email;
+      return session;
     },
   },
 });

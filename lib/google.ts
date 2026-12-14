@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { isSealed, open, seal } from "@/lib/secretbox";
 
 // Everything that talks to Google: Calendar, Tasks and Gmail.
 // The keys are saved when you sign in, and refreshed here when they expire.
@@ -9,7 +10,7 @@ export async function saveGoogleTokens(t: Tokens) {
   const s = await sql();
   // Google only sends a refresh token on first consent: keep the old one if none came.
   await s`insert into google_auth (id, access_token, refresh_token, expires_at, scope, updated_at)
-          values (1, ${t.access_token}, ${t.refresh_token}, ${t.expires_at}, ${t.scope}, now())
+          values (1, ${seal(t.access_token)}, ${t.refresh_token ? seal(t.refresh_token) : null}, ${t.expires_at}, ${t.scope}, now())
           on conflict (id) do update set access_token = excluded.access_token,
             refresh_token = coalesce(excluded.refresh_token, google_auth.refresh_token),
             expires_at = excluded.expires_at, scope = excluded.scope, updated_at = now()`;
@@ -21,8 +22,15 @@ async function accessToken(): Promise<string> {
   const s = await sql();
   const rows = await s`select * from google_auth where id = 1`;
   if (!rows.length) throw new GoogleNotConnected("Sign out and in again to connect Google.");
-  const row = rows[0];
-  if (row.access_token && Number(row.expires_at) > Date.now() / 1000 + 60) return row.access_token;
+  const stored = rows[0] as any;
+  // Keys saved before they were locked are thrown away: signing in again saves locked ones.
+  if (!isSealed(stored.access_token) || (stored.refresh_token && !isSealed(stored.refresh_token))) {
+    await s`delete from google_auth where id = 1`;
+    throw new GoogleNotConnected("Sign out and in again to reconnect Google.");
+  }
+  const row = { ...stored, access_token: open(stored.access_token), refresh_token: stored.refresh_token ? open(stored.refresh_token) : null };
+  if (!row.access_token) throw new GoogleNotConnected("Sign out and in again to reconnect Google.");
+  if (Number(row.expires_at) > Date.now() / 1000 + 60) return row.access_token;
   if (!row.refresh_token) throw new GoogleNotConnected("Sign out and in again to reconnect Google.");
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",

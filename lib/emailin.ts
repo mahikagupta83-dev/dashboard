@@ -3,7 +3,7 @@ import { addToInbox } from "@/lib/data";
 import { getSetting, setSetting } from "@/lib/db";
 import { addTask, mailText, searchMail } from "@/lib/google";
 
-// Email-in: anything sent to your address with "+dashboard" lands in the dashboard inbox.
+// Email-in: anything YOU send (it must be in your Sent folder) to your address with "+dashboard" lands in the dashboard inbox.
 // Claude (if set up) decides whether it's a task, reminder, event or idea, and adds tasks to Google Tasks.
 
 const KINDS = ["task", "reminder", "event", "idea", "note"];
@@ -12,7 +12,7 @@ export async function checkEmailIn(force = false) {
   const last = await getSetting<number>("emailin_checked", 0);
   if (!force && Date.now() - last < 10 * 60 * 1000) return 0;
   await setSetting("emailin_checked", Date.now());
-  const mails = await searchMail("to:+dashboard newer_than:3d", 20);
+  const mails = await searchMail("in:sent to:+dashboard newer_than:3d", 20);
   let added = 0;
   for (const m of mails) {
     const body = await mailText(m.id);

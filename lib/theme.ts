@@ -24,6 +24,10 @@ export function readableAccent(hex: string): string {
   return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("");
 }
 
+const HEX = /^#[0-9a-fA-F]{3,8}$/;
+
 export function paletteCss(p: Palette): string {
+  // Only plain colour codes may go into the page's styles (Pinterest colours included).
+  for (const k of ["ground", "card", "ink", "muted", "line", "accent", "soft"] as const) if (!HEX.test(String(p[k]))) return paletteCss(SEASONS[1]);
   return `:root{--ground:${p.ground};--card:${p.card};--ink:${p.ink};--muted:${p.muted};--line:${p.line};--accent:${p.accent};--soft:${p.soft}}`;
 }

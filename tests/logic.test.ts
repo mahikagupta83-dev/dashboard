@@ -76,3 +76,23 @@ test("accent colours are darkened until white text is readable", () => {
   const c = readableAccent("#F4D35E");
   assert.notEqual(c, "#F4D35E".toLowerCase());
 });
+
+import { isSealed, open, seal } from "../lib/secretbox.ts";
+import { paletteCss, SEASONS } from "../lib/theme.ts";
+
+test("Google keys are locked before saving", () => {
+  const locked = seal("token-123", "test-secret");
+  assert.ok(isSealed(locked));
+  assert.ok(!locked.includes("token-123"));
+  assert.equal(open(locked, "test-secret"), "token-123");
+  assert.equal(open(locked, "wrong-secret"), null);
+  assert.equal(open("token-123", "test-secret"), null);
+  const tampered = locked.slice(0, -4) + (locked.endsWith("AAAA") ? "BBBB" : "AAAA");
+  assert.equal(open(tampered, "test-secret"), null);
+});
+
+test("only colour codes reach the page styles", () => {
+  const bad = { ...SEASONS[4], accent: "red}</style><script>alert(1)</script>" };
+  assert.ok(!paletteCss(bad).includes("script"));
+  assert.ok(paletteCss(SEASONS[4]).includes("#3F5A47"));
+});

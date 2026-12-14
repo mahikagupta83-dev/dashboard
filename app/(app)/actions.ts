@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { auth, signOut } from "@/auth";
+import { auth, isAllowed, signOut } from "@/auth";
 import { setSetting, sql } from "@/lib/db";
 import { addDays, todayISO, weekday } from "@/lib/dates";
 import { addTask, createEvent, deleteEvent, setTaskDone, updateEvent } from "@/lib/google";
@@ -11,7 +11,7 @@ import { addTask, createEvent, deleteEvent, setTaskDone, updateEvent } from "@/l
 // Every change made on the site goes through here. Each one checks you're signed in first.
 async function guard() {
   const session = await auth();
-  if (!session?.user) redirect("/login");
+  if (!session?.user || !isAllowed(session.user.email, true)) redirect("/login");
 }
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -244,7 +244,7 @@ export async function savePlanDay(f: FormData) {
   if (!title) {
     const [old] = await s`delete from plan_days where weekday = ${wd} returning calendar_event_id`;
     if (old?.calendar_event_id) await deleteEvent(old.calendar_event_id).catch(() => {});
-    done("/fitness", "/fitness/plan");
+    done("/fitness", "/fitness/plan", "/calendar");
     return;
   }
   const exercises = f.getAll("exercises").map(String).filter(Boolean);
@@ -252,40 +252,46 @@ export async function savePlanDay(f: FormData) {
           values (${wd}, ${title}, ${str(f, "focus")}, ${str(f, "time") || "18:00"}, ${numOrNull(f, "minutes") ?? 60}, ${s.json(exercises)})
           on conflict (weekday) do update set title = excluded.title, focus = excluded.focus, time = excluded.time,
             minutes = excluded.minutes, exercises = excluded.exercises`;
-  done("/fitness", "/fitness/plan");
+  // Saving a day also puts it in Google Calendar. If Google can't be reached, the plan is still saved.
+  const [row] = await s`select * from plan_days where weekday = ${wd}`;
+  await syncPlanDay(s, row).catch(() => {});
+  done("/fitness", "/fitness/plan", "/calendar");
 }
 
 const BYDAY = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 
-/** Puts the weekly gym plan in Google Calendar as repeating events (and keeps them updated). */
+/** Puts one training day in Google Calendar as a weekly repeating event, or updates it. */
+async function syncPlanDay(s: Awaited<ReturnType<typeof sql>>, p: any) {
+  const today = todayISO();
+  const offset = (p.weekday - weekday(today) + 7) % 7;
+  const day = addDays(today, offset);
+  const start = `${day}T${p.time}:00`;
+  const end = new Date(new Date(`${day}T${p.time}:00Z`).getTime() + p.minutes * 60000).toISOString().slice(0, 19);
+  const ev = {
+    title: `Gym: ${p.title}${p.focus ? ` · ${p.focus}` : ""}`,
+    start,
+    end,
+    recurrence: [`RRULE:FREQ=WEEKLY;BYDAY=${BYDAY[p.weekday]}`],
+    description: `Plan: ${(p.exercises as string[]).join(", ")}\nLog it on your dashboard.`,
+  };
+  if (p.calendar_event_id) {
+    try {
+      await updateEvent(p.calendar_event_id, ev);
+      return;
+    } catch {
+      // the event was deleted in Google Calendar: make a new one
+    }
+  }
+  const id = await createEvent(ev);
+  await s`update plan_days set calendar_event_id = ${id} where weekday = ${p.weekday}`;
+}
+
+/** Puts the whole weekly gym plan in Google Calendar again (each save already does its own day). */
 export async function syncPlanToCalendar() {
   await guard();
   const s = await sql();
   const rows = await s`select * from plan_days order by weekday`;
-  const today = todayISO();
-  for (const p of rows) {
-    const offset = (p.weekday - weekday(today) + 7) % 7;
-    const day = addDays(today, offset);
-    const start = `${day}T${p.time}:00`;
-    const end = new Date(new Date(`${day}T${p.time}:00Z`).getTime() + p.minutes * 60000).toISOString().slice(0, 19);
-    const ev = {
-      title: `Gym: ${p.title}${p.focus ? ` · ${p.focus}` : ""}`,
-      start,
-      end,
-      recurrence: [`RRULE:FREQ=WEEKLY;BYDAY=${BYDAY[p.weekday]}`],
-      description: `Plan: ${(p.exercises as string[]).join(", ")}\nLog it on your dashboard.`,
-    };
-    if (p.calendar_event_id) {
-      try {
-        await updateEvent(p.calendar_event_id, ev);
-        continue;
-      } catch {
-        // the event was deleted in Google Calendar: make a new one
-      }
-    }
-    const id = await createEvent(ev);
-    await s`update plan_days set calendar_event_id = ${id} where weekday = ${p.weekday}`;
-  }
+  for (const p of rows) await syncPlanDay(s, p);
   done("/fitness", "/fitness/plan", "/calendar");
 }
 

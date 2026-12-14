@@ -19,11 +19,11 @@ export default async function Plan() {
         <div className="row">
           <a className="btn ghost" href="/fitness">Back to Fitness</a>
           <form action={syncPlanToCalendar}>
-            <button type="submit">{synced ? "Update Google Calendar" : "Add to Google Calendar"}</button>
+            <button className="ghost" type="submit">{synced ? "Sync all again" : "Add all to Google Calendar"}</button>
           </form>
         </div>
       </header>
-      <p className="muted">Each training day becomes a weekly repeating event in Google Calendar. Change a day here, then press the button to update your calendar. Leave a day's name empty to make it a rest day.</p>
+      <p className="muted">Saving a day puts it in Google Calendar as a weekly repeating event, and updates it when you change it. Leave a day's name empty to make it a rest day (its calendar event is removed).</p>
 
       <div className="grid">
         {WEEKDAYS.map((name, i) => {
@@ -33,10 +33,15 @@ export default async function Plan() {
               <input type="hidden" name="weekday" value={i} />
               <div className="card-head"><h3>{name}</h3>{d?.calendar_event_id && <span className="chip">In calendar</span>}</div>
               <div className="row">
-                <label className="field" style={{ flex: 2 }}>Session<input name="title" defaultValue={d?.title ?? ""} placeholder="e.g. Legs (empty = rest)" /></label>
-                <label className="field" style={{ flex: 2 }}>Focus<input name="focus" defaultValue={d?.focus ?? ""} placeholder="e.g. Quads" /></label>
-                <label className="field" style={{ flex: 1 }}>Time<input name="time" type="time" defaultValue={d?.time ?? "18:00"} /></label>
-                <label className="field" style={{ flex: 1 }}>Minutes<input name="minutes" inputMode="numeric" defaultValue={d?.minutes ?? 60} /></label>
+                <label className="field" style={{ flex: 1 }}>Session<input name="title" defaultValue={d?.title ?? ""} placeholder="e.g. Legs (empty = rest)" /></label>
+                <label className="field" style={{ flex: 1 }}>Focus<input name="focus" defaultValue={d?.focus ?? ""} placeholder="e.g. Quads" /></label>
+              </div>
+              <div className="when small muted">
+                <label htmlFor={`time-${i}`}>At</label>
+                <input id={`time-${i}`} name="time" type="time" defaultValue={d?.time ?? "18:00"} />
+                <label htmlFor={`mins-${i}`}>for</label>
+                <input id={`mins-${i}`} name="minutes" inputMode="numeric" defaultValue={d?.minutes ?? 60} aria-label={`${name} minutes`} />
+                <span>min</span>
               </div>
               <details>
                 <summary>Exercises ({d?.exercises.length ?? 0})</summary>
