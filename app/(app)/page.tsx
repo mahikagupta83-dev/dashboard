@@ -220,7 +220,7 @@ export default async function Today() {
               <div className="small muted">Left to spend in {finance.month}</div>
               <div className="serif" style={{ fontSize: 32 }}>{gbp(finance.left_to_spend)}</div>
               <Progress value={finance.spent} max={finance.budget} label="Spent of budget" />
-              <div className="between small"><span>Spent {gbp(finance.spent)}</span><span>Saved {gbp(finance.saved)}</span></div>
+              <div className="between small"><span>Spent {gbp(finance.spent)}</span><span>of {gbp(finance.budget)} budget</span></div>
               {finance.to_check > 0 && <a className="small" href={`${FINANCE_URL}/check`}>{finance.to_check} things to check</a>}
             </>
           ) : (
