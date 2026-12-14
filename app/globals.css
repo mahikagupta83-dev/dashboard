@@ -120,83 +120,96 @@ header.between { flex-wrap: wrap; }
 .when input{width:auto;padding:6px 10px;font-size:14px}
 .when input[name="minutes"]{width:56px;text-align:center}
 
-/* ------------------------------------------------------------------ Maximalist layer
-   Bold colour, thick ink outlines, hard shadows, and a colour "pop" per card that cycles
-   through the quarter's four pops. Everything still comes from the palette (lib/theme.ts). */
+/* ------------------------------------------------------------------ Luxe layer
+   Old-world and polished: plaster and velvet colours, a book face for text, a defiant italic
+   headline, fine double rules, soft deep shadows and real-looking lace on chosen cards.
+   Everything still comes from the quarter's palette (lib/theme.ts). */
 body {
+  font-size: 16.5px;
   background-color: var(--ground);
   background-image:
-    radial-gradient(color-mix(in srgb, var(--pop2) 22%, transparent) 1.6px, transparent 1.8px),
-    radial-gradient(color-mix(in srgb, var(--pop3) 26%, transparent) 1.6px, transparent 1.8px);
-  background-size: 28px 28px, 28px 28px;
-  background-position: 0 0, 14px 14px;
+    radial-gradient(120% 80% at 85% -10%, color-mix(in srgb, #fff 35%, transparent), transparent 60%),
+    radial-gradient(90% 70% at 0% 100%, color-mix(in srgb, var(--pop2) 22%, transparent), transparent 70%),
+    linear-gradient(115deg, transparent 40%, color-mix(in srgb, var(--pop2) 10%, transparent) 55%, transparent 70%);
   background-attachment: fixed;
 }
-h1 { font-size: clamp(38px, 6vw, 68px); line-height: 1; letter-spacing: -.01em; }
-h1, h2, h3, .serif { font-weight: 400; }
-main h1 { text-shadow: 3px 3px 0 var(--pop3); }
-.label { color: var(--ink); letter-spacing: .14em; }
+h1, h2, h3, .serif { font-family: var(--display), Georgia, serif; font-weight: 500; }
+h1 { font-size: clamp(40px, 6vw, 76px); line-height: .98; font-style: italic; letter-spacing: -.02em; }
+h2 { font-style: italic; }
+main h1::after { content: ""; display: block; width: 140px; height: 7px; margin-top: 14px;
+  border-top: 1px solid var(--accent); border-bottom: 1px solid var(--accent); }
+.label { color: var(--ink); letter-spacing: .2em; font-size: 11px; font-weight: 600; }
+a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
-/* Sidebar and bottom bar: a solid block of ink with pops for where you are */
-.side { background: var(--ink); color: var(--ground); border-right: 0; }
-.side .brand { color: var(--pop3); font-size: 32px; }
-.side a.nav { color: var(--ground); font-weight: 500; }
-.side a.nav:hover { background: color-mix(in srgb, var(--ground) 12%, transparent); }
-.side a.nav[aria-current="page"] { background: var(--pop3); color: var(--ink); font-weight: 700; }
-.side .foot { color: color-mix(in srgb, var(--ground) 70%, transparent); }
+/* Sidebar and bottom bar: velvet */
+.side { background: radial-gradient(140% 60% at 30% 0%, color-mix(in srgb, var(--accent) 70%, var(--ink)), var(--ink) 70%); color: var(--card); border-right: 0; }
+.side .brand { color: var(--card); font-size: 34px; font-style: italic; }
+.side a.nav { color: color-mix(in srgb, var(--card) 86%, transparent); font-size: 15.5px; border-radius: 2px; }
+.side a.nav:hover { color: var(--card); background: color-mix(in srgb, var(--card) 8%, transparent); }
+.side a.nav[aria-current="page"] { background: transparent; color: var(--card); font-weight: 600; box-shadow: inset 2px 0 0 var(--card); font-style: italic; }
+.side .foot { color: color-mix(in srgb, var(--card) 65%, transparent); }
 @media (max-width: 860px) {
   .bottom { background: var(--ink); border-top: 0; }
-  .bottom a { color: color-mix(in srgb, var(--ground) 75%, transparent); }
-  .bottom a[aria-current="page"] { color: var(--pop3); font-weight: 700; }
+  .bottom a { color: color-mix(in srgb, var(--card) 70%, transparent); font-size: 12px; }
+  .bottom a[aria-current="page"] { color: var(--card); font-weight: 700; font-style: italic; }
 }
 
-/* Cards: ink outline, hard shadow, a thick colour band on top */
-.card { --pop: var(--pop1); border: 2px solid var(--ink); border-top: 10px solid var(--pop); box-shadow: 5px 5px 0 var(--ink); border-radius: 18px; }
-.grid > :nth-child(4n+2) { --pop: var(--pop2); }
-.grid > :nth-child(4n+3) { --pop: var(--pop3); }
-.grid > :nth-child(4n+4) { --pop: var(--pop4); }
-.card-head .label { background: color-mix(in srgb, var(--pop) 22%, var(--card)); padding: 4px 10px; border-radius: 999px; }
-.card.soft { background: color-mix(in srgb, var(--pop2) 16%, var(--card)); border-color: var(--ink); border-top-color: var(--pop2); }
-.card.dark { border-top-color: var(--pop3); }
-.hero { border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); }
-.hero .quote { background: var(--ink); border: 2px solid var(--pop3); }
+/* Cards: plaster, a fine inner frame and a soft deep shadow */
+.card { --pop: var(--pop1); position: relative; background: var(--card); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 3px;
+  box-shadow: inset 0 0 0 5px var(--card), inset 0 0 0 6px color-mix(in srgb, var(--line) 55%, transparent), 0 18px 40px -18px color-mix(in srgb, var(--ink) 45%, transparent), 0 2px 6px color-mix(in srgb, var(--ink) 8%, transparent);
+  padding: 22px 24px; }
+.card-head { border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); padding-bottom: 8px; }
+.card-head .label { background: none; padding: 0; }
+.card-head a { font-style: italic; color: var(--accent); }
+.card.soft { background: color-mix(in srgb, var(--soft) 80%, var(--card)); }
+.card.dark { background: var(--ink); color: var(--card); }
+
+/* Velvet + lace: a burgundy band with real-looking lace hanging from it */
+.lace { padding-top: 0; overflow: visible; }
+.lace > .card-head:first-child { margin: 0 -24px 22px; padding: 14px 24px 12px; border-bottom: 0; position: relative;
+  background: radial-gradient(120% 140% at 20% 0%, color-mix(in srgb, var(--accent) 85%, #fff 5%), var(--ink) 85%); border-radius: 3px 3px 0 0; }
+.lace > .card-head:first-child .label, .lace > .card-head:first-child a { color: var(--card); }
+.lace > .card-head:first-child { padding-bottom: 26px; margin-bottom: 30px; }
+.lace > .card-head:first-child::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% - 14px); height: 36px;
+  background: url(/lace.svg) repeat-x 0 0 / 90px 36px; filter: drop-shadow(0 2px 1.5px color-mix(in srgb, var(--ink) 55%, transparent)); pointer-events: none; }
 
 /* Buttons and fields */
-button, .btn { border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); font-weight: 700; }
-button:active, .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
-button.ghost, .btn.ghost { border: 2px solid var(--ink); font-weight: 600; }
-button.link, .hbtn { box-shadow: none; }
-button.link { border: 0; }
-input, textarea, select { border: 2px solid var(--ink); }
-.pill { border: 2px solid var(--ink); font-weight: 600; }
-.pill[aria-current="true"] { background: var(--ink); color: var(--pop3); border-color: var(--ink); }
-.chip { background: color-mix(in srgb, var(--pop, var(--pop2)) 25%, var(--card)); border: 1.5px solid var(--ink); }
-.event { background: color-mix(in srgb, var(--pop, var(--pop1)) 14%, var(--card)); border: 1.5px solid var(--ink); }
-.hbtn { border: 2px solid var(--ink); }
-.list li { border-bottom: 1.5px dashed color-mix(in srgb, var(--ink) 35%, transparent); }
-.month > div, .week > * { border: 2px solid var(--ink); }
-.month .ev { background: color-mix(in srgb, var(--pop2) 22%, var(--card)); }
-.bar { background: color-mix(in srgb, var(--ink) 12%, transparent); border: 1.5px solid var(--ink); }
-.bar > span { background: var(--pop, var(--accent)); }
+button, .btn { border-radius: 2px; font-family: var(--font-sans), serif; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: 12.5px; box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--ink) 70%, transparent); }
+button.ghost, .btn.ghost { border: 1px solid var(--ink); background: transparent; box-shadow: none; }
+button.small, .btn.small { font-size: 11.5px; }
+button.link, .hbtn { box-shadow: none; letter-spacing: 0; text-transform: none; }
+input, textarea, select { border: 1px solid color-mix(in srgb, var(--line) 90%, var(--ink)); border-radius: 2px; background: color-mix(in srgb, var(--card) 60%, #fff); font-family: var(--font-sans), serif; font-size: 16px; }
+.pill { border: 1px solid var(--ink); border-radius: 2px; background: transparent; font-weight: 600; letter-spacing: .06em; }
+.pill[aria-current="true"] { background: var(--ink); color: var(--card); }
+.chip { background: transparent; border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent); color: var(--accent); border-radius: 2px; font-style: italic; font-weight: 500; }
+.event { background: color-mix(in srgb, var(--soft) 70%, transparent); border-left: 2px solid var(--accent); border-radius: 2px; }
+.hbtn { border: 1px solid var(--ink); border-radius: 2px; background: transparent; }
+.hbtn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.list li { border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+.month > div, .week > * { border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius: 2px; }
+.month .ev { background: color-mix(in srgb, var(--soft) 80%, transparent); }
+.bar { background: color-mix(in srgb, var(--line) 35%, transparent); border: 0; height: 6px; }
+.bar > span { background: var(--accent); }
+.hero { border-radius: 3px; box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--ink) 45%, transparent); }
+.hero .quote { background: var(--ink); color: var(--card); border-radius: 2px; }
 
 /* Floating "jot it down" button, on every page */
 .jot { position: fixed; right: 20px; bottom: 24px; z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
-.jot > button { width: 60px; height: 60px; border-radius: 50%; padding: 0; font-size: 30px; line-height: 1; background: var(--pop3); color: var(--ink); }
-.jot form { background: var(--card); border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); border-radius: 18px; padding: 14px; width: min(360px, calc(100vw - 40px)); display: flex; flex-direction: column; gap: 10px; }
+.jot > button { width: 60px; height: 60px; border-radius: 50%; padding: 0; font-size: 30px; line-height: 1; background: var(--accent); color: #fff; letter-spacing: 0; text-transform: none; box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--ink) 80%, transparent); }
+.jot form { background: var(--card); border: 1px solid var(--line); box-shadow: 0 24px 50px -20px color-mix(in srgb, var(--ink) 60%, transparent); border-radius: 3px; padding: 14px; width: min(360px, calc(100vw - 40px)); display: flex; flex-direction: column; gap: 10px; }
 .jot .saved { background: var(--ink); color: var(--ground); padding: 8px 14px; border-radius: 999px; font-size: 13px; }
 @media (max-width: 860px) { .jot { bottom: calc(76px + env(safe-area-inset-bottom)); right: 14px; } }
 
 /* Calendar week view */
 .wk { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
-.wk > section { background: var(--card); border: 2px solid var(--ink); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 160px; min-width: 0; }
-.wk > section.today { box-shadow: 4px 4px 0 var(--pop1); }
-.wk .ev { display: block; font-size: 12px; background: color-mix(in srgb, var(--pop2) 20%, var(--card)); border-radius: 8px; padding: 4px 6px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.wk > section { background: var(--card); border: 1px solid var(--line); border-radius: 3px; padding: 10px; display: flex; flex-direction: column; gap: 6px; min-height: 160px; min-width: 0; }
+.wk > section.today { box-shadow: inset 0 3px 0 var(--accent); }
+.wk .ev { display: block; font-size: 13px; background: color-mix(in srgb, var(--soft) 80%, var(--card)); border-left: 2px solid var(--accent); border-radius: 2px; padding: 4px 6px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 @media (max-width: 860px) { .wk { grid-template-columns: 1fr; } .wk > section { min-height: 0; } }
 
 /* Today: big to-do section with notes beside it */
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 @media (max-width: 700px) { .split { grid-template-columns: 1fr; } }
-.grid > .card { background: color-mix(in srgb, var(--pop) 7%, var(--card)); }
 @media (max-width: 700px) { .grid > .first-on-phone { order: -1; } }
 
 /* ------------------------------------------------------------------ Today, laid out as sketched */
@@ -206,28 +219,27 @@ input, textarea, select { border: 2px solid var(--ink); }
 .t-gym { grid-area: gym; } .t-pin2 { grid-area: pin2; } .t-week { grid-area: week; }
 .today > .card.t-quick { --pop: var(--pop2); } .today > .t-todo { --pop: var(--pop1); }
 .today > .t-gym { --pop: var(--pop3); } .today > .t-week { --pop: var(--pop4); }
-.today > .card { background: color-mix(in srgb, var(--pop) 7%, var(--card)); }
 .t-quick form .label { margin-right: 4px; }
 .t-gym h2 { font-size: 34px; line-height: 1.05; }
 .gym-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .gym-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.gym-week > div { border: 1.5px solid var(--ink); border-radius: 8px; padding: 4px 2px; text-align: center; font-size: 10px; display: flex; flex-direction: column; overflow: hidden; }
+.gym-week > div { border: 1px solid var(--line); border-radius: 2px; padding: 4px 2px; text-align: center; font-size: 10px; display: flex; flex-direction: column; overflow: hidden; }
 .gym-week > div span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gym-week > .done { background: var(--pop3); }
-.gym-week > .now { box-shadow: 2px 2px 0 var(--ink); outline: 2px solid var(--pop1); }
-.pin { border: 2px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); border-radius: 18px; overflow: hidden; background: color-mix(in srgb, var(--pop2) 25%, var(--card)); min-height: 220px; position: relative; }
+.gym-week > .done { background: var(--accent); color: #fff; border-color: var(--accent); }
+.gym-week > .now { outline: 1px solid var(--ink); outline-offset: 1px; }
+.pin { border: 8px solid var(--card); outline: 1px solid var(--line); box-shadow: 0 22px 44px -18px color-mix(in srgb, var(--ink) 55%, transparent); border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--pop2) 30%, var(--card)); min-height: 220px; position: relative; }
 .pin a { display: block; height: 100%; color: var(--ink); text-decoration: none; }
 .pin img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
-.pin .pin-tag { position: absolute; left: 10px; bottom: 10px; background: var(--ink); color: var(--ground); font-size: 11px; padding: 3px 9px; border-radius: 999px; }
+.pin .pin-tag { position: absolute; left: 10px; bottom: 10px; background: var(--ink); color: var(--card); font-size: 12px; font-style: italic; padding: 3px 10px; border-radius: 2px; }
 .pin-empty { display: flex !important; flex-direction: column; justify-content: center; gap: 6px; padding: 18px; min-height: 220px; text-align: center; align-items: center; }
 .pin-empty .serif { font-size: 22px; }
 .t-pin2 { min-height: 200px; }
 .mini-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.mini-week > div { border: 1.5px solid var(--ink); border-radius: 10px; padding: 6px; min-height: 110px; display: flex; flex-direction: column; gap: 3px; min-width: 0; background: var(--card); }
-.mini-week > .now { background: color-mix(in srgb, var(--pop3) 30%, var(--card)); }
+.mini-week > div { border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); border-radius: 2px; padding: 6px; min-height: 110px; display: flex; flex-direction: column; gap: 3px; min-width: 0; background: var(--card); }
+.mini-week > .now { background: color-mix(in srgb, var(--soft) 90%, var(--card)); box-shadow: inset 0 2px 0 var(--accent); }
 .mini-week .mw-day { font-size: 11px; color: var(--ink); text-decoration: none; text-transform: uppercase; letter-spacing: .06em; }
 .mini-week .mw-day b { font-size: 15px; letter-spacing: 0; }
-.mini-week .ev { font-size: 11px; line-height: 1.25; background: color-mix(in srgb, var(--pop2) 22%, var(--card)); border-radius: 6px; padding: 2px 4px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.mini-week .ev { font-size: 12px; line-height: 1.25; background: color-mix(in srgb, var(--soft) 80%, var(--card)); border-left: 2px solid var(--accent); border-radius: 1px; padding: 2px 4px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
 .rest .card { padding: 14px 16px; gap: 8px; }
 @media (max-width: 1100px) {
   .today { grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -248,8 +260,13 @@ input, textarea, select { border: 2px solid var(--ink); }
 .habits-wide td { text-align: center; }
 .habits-wide td.name { text-align: left; font-weight: 600; white-space: nowrap; }
 .habits-wide .hbtn { width: 100%; max-width: 64px; height: 44px; }
-.habits-wide .hbtn.on { background: var(--pop3); color: var(--ink); border-color: var(--ink); }
+.habits-wide .hbtn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 @media (max-width: 700px) {
   .t-quick form .label { flex: 1 1 100% !important; }
   .tangled .list li { flex-direction: column; align-items: stretch !important; }
 }
+
+/* Pinterest frames: velvet placeholder and a lace edge */
+.pin::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 30px; background: url(/lace.svg) repeat-x 0 0 / 75px 30px; transform: scaleY(-1); filter: drop-shadow(0 -1px 1px color-mix(in srgb, var(--ink) 50%, transparent)); pointer-events: none; }
+.pin-empty { background: radial-gradient(120% 90% at 30% 10%, color-mix(in srgb, var(--accent) 80%, #fff 6%), var(--ink) 80%); color: var(--card) !important; }
+.pin-empty .serif { font-style: italic; }

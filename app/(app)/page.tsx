@@ -154,7 +154,7 @@ export default async function Today() {
 
         <PinCard pin={pins[0]} className="t-pin1" label="Pin of the hour" />
 
-        <section className="card t-gym" aria-label="Gym">
+        <section className="card lace t-gym" aria-label="Gym">
           <div className="card-head"><span className="label">Gym</span><a href="/fitness">Progress</a></div>
           <div className="small muted">Today</div>
           <h2>{todayPlan ? todayPlan.title : "Rest day"}</h2>
@@ -210,7 +210,7 @@ export default async function Today() {
         </section>
       </div>
 
-      <section className="card habits-wide" aria-label="Habits this week">
+      <section className="card lace habits-wide" aria-label="Habits this week">
         <div className="card-head"><span className="label">Habits · this week</span><a href="/habits">Change views</a></div>
         {habits.length === 0 ? (
           <p className="muted"><a href="/habits">Add your first habit</a></p>
@@ -247,7 +247,7 @@ export default async function Today() {
         )}
       </section>
 
-      <section className="card tangled" aria-label="Tangled thoughts">
+      <section className="card lace tangled" aria-label="Tangled thoughts">
         <div className="card-head"><span className="label">Tangled thoughts · the kitchen sink</span><a href="/inbox">Sort them all</a></div>
         <p className="small muted">Everything you jot, email or text lands here. To-dos and reminders go straight into Google Tasks; the rest waits here until you sort it.</p>
         {notes.length === 0 && <p className="muted">Empty sink. Lovely.</p>}

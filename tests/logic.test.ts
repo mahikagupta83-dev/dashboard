@@ -94,7 +94,7 @@ test("Google keys are locked before saving", () => {
 test("only colour codes reach the page styles", () => {
   const bad = { ...SEASONS[4], accent: "red}</style><script>alert(1)</script>" };
   assert.ok(!paletteCss(bad).includes("script"));
-  assert.ok(paletteCss(SEASONS[4]).includes("#7B1E5A"));
+  assert.ok(paletteCss(SEASONS[4]).includes("#6E0F1F"));
   assert.ok(paletteCss(SEASONS[4]).includes("--display:var(--font-q4)"));
 });
 

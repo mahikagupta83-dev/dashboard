@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="48" viewBox="0 0 120 48">
+<defs><pattern id="net" width="5" height="4.33" patternUnits="userSpaceOnUse"><path d="M0 2.165 L1.25 0 L3.75 0 L5 2.165 L3.75 4.33 L1.25 4.33 Z" fill="none" stroke="#F7F0E6" stroke-width=".45" opacity=".9"/></pattern>
+<linearGradient id="thread" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF6EE"/><stop offset="1" stop-color="#EDE2D2"/></linearGradient></defs>
+<rect x="0" y="0" width="120" height="7" fill="url(#thread)"/>
+<line x1="0" y1="7" x2="120" y2="7" stroke="#D9C8B2" stroke-width=".6"/>
+<circle cx="5" cy="3.5" r="1.3" fill="#000" fill-opacity="0" stroke="#D9C8B2" stroke-width=".5"/>
+<circle cx="15" cy="3.5" r="1.3" fill="#000" fill-opacity="0" stroke="#D9C8B2" stroke-width=".5"/>
+<circle cx="25" cy="3.5" r="1.3" fill="#000" fill-opacity="0" stroke="#D9C8B2" stroke-width=".5"/>
+<circle cx="35" cy="3.5" r="1.3" fill="#000" fill-opacity="0" stroke="#D9C8B2" stroke-width=".5"/>
+<circle cx="45" cy="3.5" r="1.3" fill="#000" fill-opacity="0" stroke="#D9C8B2" stroke-width=".5"/>
+<circle cx="55" cy="3.5" r="1.3" fill="#000" fill-opacity="0" stroke="#D9C8B2" stroke-width=".5"/>
+<circle cx="65" cy="3.5" r="1.3" fill="#000" fill-opacity="0" stroke="#D9C8B2" stroke-width=".5"/>
+<circle cx="75" cy="3.5" r="1.3" fill="#000" fill-opacity="0" stroke="#D9C8B2" stroke-width=".5"/>
+<circle cx="85" cy="3.5" r="1.3" fill="#000" fill-opacity="0" stroke="#D9C8B2" stroke-width=".5"/>
+<circle cx="95" cy="3.5" r="1.3" fill="#000" fill-opacity="0" stroke="#D9C8B2" stroke-width=".5"/>
+<circle cx="105" cy="3.5" r="1.3" fill="#000" fill-opacity="0" stroke="#D9C8B2" stroke-width=".5"/>
+<circle cx="115" cy="3.5" r="1.3" fill="#000" fill-opacity="0" stroke="#D9C8B2" stroke-width=".5"/>
+<clipPath id="sc"><path d="M0 7 H120 V30 Q105 47 90 30 Q75 47 60 30 Q45 47 30 30 Q15 47 0 30 Z"/></clipPath>
+<g clip-path="url(#sc)"><rect x="0" y="7" width="120" height="41" fill="url(#net)"/></g>
+<path d="M0 30 Q15 47 30 30 Q45 47 60 30 Q75 47 90 30 Q105 47 120 30 " fill="none" stroke="url(#thread)" stroke-width="2.4"/>
+<path d="M0 30 Q15 47 30 30 Q45 47 60 30 Q75 47 90 30 Q105 47 120 30 " fill="none" stroke="#D9C8B2" stroke-width=".5" transform="translate(0,1)"/>
+<circle cx="3.75" cy="35.92" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="7.50" cy="38.58" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="11.25" cy="40.17" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="15.00" cy="40.70" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="18.75" cy="40.17" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="22.50" cy="38.58" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="26.25" cy="35.92" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="33.75" cy="35.92" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="37.50" cy="38.58" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="41.25" cy="40.17" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="45.00" cy="40.70" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="48.75" cy="40.17" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="52.50" cy="38.58" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="56.25" cy="35.92" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="63.75" cy="35.92" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="67.50" cy="38.58" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="71.25" cy="40.17" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="75.00" cy="40.70" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="78.75" cy="40.17" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="82.50" cy="38.58" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="86.25" cy="35.92" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="93.75" cy="35.92" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="97.50" cy="38.58" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="101.25" cy="40.17" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="105.00" cy="40.70" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="108.75" cy="40.17" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="112.50" cy="38.58" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<circle cx="116.25" cy="35.92" r="1.05" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<ellipse cx="19.30" cy="22.00" rx="2.6" ry="1.3" transform="rotate(0 19.30 22.00)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="18.04" cy="25.04" rx="2.6" ry="1.3" transform="rotate(45 18.04 25.04)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="15.00" cy="26.30" rx="2.6" ry="1.3" transform="rotate(90 15.00 26.30)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="11.96" cy="25.04" rx="2.6" ry="1.3" transform="rotate(135 11.96 25.04)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="10.70" cy="22.00" rx="2.6" ry="1.3" transform="rotate(180 10.70 22.00)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="11.96" cy="18.96" rx="2.6" ry="1.3" transform="rotate(225 11.96 18.96)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="15.00" cy="17.70" rx="2.6" ry="1.3" transform="rotate(270 15.00 17.70)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="18.04" cy="18.96" rx="2.6" ry="1.3" transform="rotate(315 18.04 18.96)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<circle cx="15" cy="22" r="2.4" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".4"/>
+<circle cx="15" cy="22" r=".9" fill="#000" fill-opacity=".12"/>
+<ellipse cx="30" cy="15" rx="3.6" ry="1.4" transform="rotate(-35 30 15)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="30" cy="21" rx="3.6" ry="1.4" transform="rotate(35 30 21)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<circle cx="30" cy="18" r="1" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<ellipse cx="49.30" cy="22.00" rx="2.6" ry="1.3" transform="rotate(0 49.30 22.00)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="48.04" cy="25.04" rx="2.6" ry="1.3" transform="rotate(45 48.04 25.04)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="45.00" cy="26.30" rx="2.6" ry="1.3" transform="rotate(90 45.00 26.30)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="41.96" cy="25.04" rx="2.6" ry="1.3" transform="rotate(135 41.96 25.04)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="40.70" cy="22.00" rx="2.6" ry="1.3" transform="rotate(180 40.70 22.00)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="41.96" cy="18.96" rx="2.6" ry="1.3" transform="rotate(225 41.96 18.96)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="45.00" cy="17.70" rx="2.6" ry="1.3" transform="rotate(270 45.00 17.70)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="48.04" cy="18.96" rx="2.6" ry="1.3" transform="rotate(315 48.04 18.96)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<circle cx="45" cy="22" r="2.4" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".4"/>
+<circle cx="45" cy="22" r=".9" fill="#000" fill-opacity=".12"/>
+<ellipse cx="60" cy="15" rx="3.6" ry="1.4" transform="rotate(-35 60 15)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="60" cy="21" rx="3.6" ry="1.4" transform="rotate(35 60 21)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<circle cx="60" cy="18" r="1" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<ellipse cx="79.30" cy="22.00" rx="2.6" ry="1.3" transform="rotate(0 79.30 22.00)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="78.04" cy="25.04" rx="2.6" ry="1.3" transform="rotate(45 78.04 25.04)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="75.00" cy="26.30" rx="2.6" ry="1.3" transform="rotate(90 75.00 26.30)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="71.96" cy="25.04" rx="2.6" ry="1.3" transform="rotate(135 71.96 25.04)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="70.70" cy="22.00" rx="2.6" ry="1.3" transform="rotate(180 70.70 22.00)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="71.96" cy="18.96" rx="2.6" ry="1.3" transform="rotate(225 71.96 18.96)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="75.00" cy="17.70" rx="2.6" ry="1.3" transform="rotate(270 75.00 17.70)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="78.04" cy="18.96" rx="2.6" ry="1.3" transform="rotate(315 78.04 18.96)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<circle cx="75" cy="22" r="2.4" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".4"/>
+<circle cx="75" cy="22" r=".9" fill="#000" fill-opacity=".12"/>
+<ellipse cx="90" cy="15" rx="3.6" ry="1.4" transform="rotate(-35 90 15)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="90" cy="21" rx="3.6" ry="1.4" transform="rotate(35 90 21)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<circle cx="90" cy="18" r="1" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<ellipse cx="109.30" cy="22.00" rx="2.6" ry="1.3" transform="rotate(0 109.30 22.00)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="108.04" cy="25.04" rx="2.6" ry="1.3" transform="rotate(45 108.04 25.04)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="105.00" cy="26.30" rx="2.6" ry="1.3" transform="rotate(90 105.00 26.30)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="101.96" cy="25.04" rx="2.6" ry="1.3" transform="rotate(135 101.96 25.04)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="100.70" cy="22.00" rx="2.6" ry="1.3" transform="rotate(180 100.70 22.00)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="101.96" cy="18.96" rx="2.6" ry="1.3" transform="rotate(225 101.96 18.96)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="105.00" cy="17.70" rx="2.6" ry="1.3" transform="rotate(270 105.00 17.70)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="108.04" cy="18.96" rx="2.6" ry="1.3" transform="rotate(315 108.04 18.96)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<circle cx="105" cy="22" r="2.4" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".4"/>
+<circle cx="105" cy="22" r=".9" fill="#000" fill-opacity=".12"/>
+<ellipse cx="120" cy="15" rx="3.6" ry="1.4" transform="rotate(-35 120 15)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="120" cy="21" rx="3.6" ry="1.4" transform="rotate(35 120 21)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<circle cx="120" cy="18" r="1" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".3"/>
+<ellipse cx="0" cy="15" rx="3.6" ry="1.4" transform="rotate(-35 0 15)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<ellipse cx="0" cy="21" rx="3.6" ry="1.4" transform="rotate(35 0 21)" fill="url(#thread)" stroke="#D9C8B2" stroke-width=".35"/>
+<path d="M15 7 V15.5" stroke="url(#thread)" stroke-width="1.2"/>
+<path d="M45 7 V15.5" stroke="url(#thread)" stroke-width="1.2"/>
+<path d="M75 7 V15.5" stroke="url(#thread)" stroke-width="1.2"/>
+<path d="M105 7 V15.5" stroke="url(#thread)" stroke-width="1.2"/>
+</svg>

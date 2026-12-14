@@ -1,4 +1,4 @@
-// A new look every quarter: maximalist colour (four "pops" per season) and its own headline font.
+// A new look every quarter: an old-world, luxe palette (four accents per season) and its own headline font.
 // A Pinterest board named "Theme · Q1" (Q2, Q3, Q4) can replace the accent with that board's colours.
 export type Palette = {
   name: string;
@@ -9,14 +9,14 @@ export type Palette = {
 };
 
 export const SEASONS: Record<1 | 2 | 3 | 4, Palette> = {
-  1: { name: "Ice disco", ground: "#E6ECFF", card: "#FFFDF8", ink: "#15153D", muted: "#48486E", line: "#15153D", accent: "#2F3BD6", soft: "#D9DEFF",
-       pops: ["#2F3BFF", "#FF4FA3", "#C6F432", "#B9A8FF"], font: 1, quote: "Quiet start, loud dreams." },
-  2: { name: "Garden party", ground: "#FFEFF2", card: "#FFFDF7", ink: "#2B0F1A", muted: "#6B3E4C", line: "#2B0F1A", accent: "#B8284F", soft: "#FFD6DF",
-       pops: ["#FF5A36", "#E0359B", "#2E9E5B", "#FFD84D"], font: 2, quote: "Plant it, then water it daily." },
-  3: { name: "Riviera", ground: "#FFF3D6", card: "#FFFDF6", ink: "#10243A", muted: "#3E5366", line: "#10243A", accent: "#0062A8", soft: "#FFE6A6",
-       pops: ["#0077C8", "#FF6F59", "#FFC21A", "#3CCFB8"], font: 3, quote: "Long days, big plans." },
-  4: { name: "Velvet season", ground: "#F5E6D3", card: "#FFFAF2", ink: "#2A0E1E", muted: "#5E3A4A", line: "#2A0E1E", accent: "#7B1E5A", soft: "#F2D3DE",
-       pops: ["#7B1E5A", "#0F6B4F", "#E5A823", "#D7263D"], font: 4, quote: "Finish the year in full colour." },
+  1: { name: "Midnight pearl", ground: "#DCD8D2", card: "#F4F1EC", ink: "#0F1A2B", muted: "#434C5E", line: "#A9A39A", accent: "#1E3A6B", soft: "#E6E2DC",
+       pops: ["#1E3A6B", "#7D8BA6", "#F4F1EC", "#2B2D33"], font: 1, quote: "Quiet start, loud dreams." },
+  2: { name: "Rose plaster", ground: "#E7CFC8", card: "#F7EEEA", ink: "#2A0F14", muted: "#62403D", line: "#C2A19A", accent: "#8C2F45", soft: "#F0DDD7",
+       pops: ["#8C2F45", "#7E8461", "#F7EEEA", "#3A2E2C"], font: 2, quote: "Plant it, then water it daily." },
+  3: { name: "Riviera stone", ground: "#E6D7BE", card: "#F7F0E3", ink: "#1C2430", muted: "#4F483C", line: "#BCA98A", accent: "#9A4A23", soft: "#EFE3CF",
+       pops: ["#9A4A23", "#3F6E7A", "#F7F0E3", "#2F3236"], font: 3, quote: "Long days, big plans." },
+  4: { name: "Velvet & plaster", ground: "#DFCBB9", card: "#F4EBE1", ink: "#2C0107", muted: "#5A3D36", line: "#B9A08C", accent: "#6E0F1F", soft: "#EADBCD",
+       pops: ["#6E0F1F", "#8A7262", "#F4EBE1", "#3A332F"], font: 4, quote: "Finish the year in velvet." },
 };
 
 /** Darkens a hex colour until white text on it is readable (contrast 4.5:1). */

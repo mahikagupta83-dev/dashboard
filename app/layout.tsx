@@ -1,16 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Abril_Fatface, Bagel_Fat_One, Bricolage_Grotesque, DM_Serif_Display, Shrikhand } from "next/font/google";
+import { Bodoni_Moda, DM_Serif_Display, EB_Garamond, Gloock, Playfair_Display } from "next/font/google";
 
 import { currentPalette } from "@/lib/palette";
 import { paletteCss } from "@/lib/theme";
 import "./globals.css";
 
-// Body text has a bit of character; the headline font changes every quarter (palette.font).
-const sans = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const q1 = Abril_Fatface({ weight: "400", subsets: ["latin"], variable: "--font-q1", display: "swap", preload: false });
-const q2 = Shrikhand({ weight: "400", subsets: ["latin"], variable: "--font-q2", display: "swap", preload: false });
-const q3 = Bagel_Fat_One({ weight: "400", subsets: ["latin"], variable: "--font-q3", display: "swap", preload: false });
-const q4 = DM_Serif_Display({ weight: "400", subsets: ["latin"], variable: "--font-q4", display: "swap", preload: false });
+// Body text is a classic book face; the headline font changes every quarter (palette.font).
+const sans = EB_Garamond({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const q1 = Gloock({ weight: "400", subsets: ["latin"], variable: "--font-q1", display: "swap", preload: false });
+const q2 = Playfair_Display({ style: ["normal", "italic"], subsets: ["latin"], variable: "--font-q2", display: "swap", preload: false });
+const q3 = DM_Serif_Display({ weight: "400", style: ["normal", "italic"], subsets: ["latin"], variable: "--font-q3", display: "swap", preload: false });
+const q4 = Bodoni_Moda({ style: ["normal", "italic"], subsets: ["latin"], variable: "--font-q4", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   title: "Dashboard",
