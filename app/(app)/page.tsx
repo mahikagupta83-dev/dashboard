@@ -107,7 +107,7 @@ export default async function Today() {
   return (
     <>
       <header>
-        <div className="label">{niceDate(today)} · {palette.name}</div>
+        <div className="label">{niceDate(today)}</div>
         <h1>{greeting()}{firstName ? `, ${firstName}` : ""}.</h1>
       </header>
 
