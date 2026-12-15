@@ -225,6 +225,10 @@ export async function addTask(title: string, opts: { due?: string; notes?: strin
   });
 }
 
+export async function deleteTask(listId: string, taskId: string) {
+  await g(`${TASKS}/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(taskId)}`, { method: "DELETE" });
+}
+
 export async function setTaskDone(listId: string, taskId: string, done: boolean) {
   await g(`${TASKS}/lists/${listId}/tasks/${taskId}`, {
     method: "PATCH",

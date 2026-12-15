@@ -12,7 +12,8 @@ import { nudges } from "@/lib/nudges";
 import { currentPalette } from "@/lib/palette";
 import { listBoards, listPins, pinterestReady } from "@/lib/pinterest";
 import { latestPosts } from "@/lib/substack";
-import { addInboxNote, inboxDone, inboxToTask, quickAddTask, toggleHabit, toggleTask } from "./actions";
+import { addInboxNote, inboxDone, inboxToTask, toggleHabit, toggleTask } from "./actions";
+import { AddTaskForm } from "@/components/AddTaskForm";
 import { KIND_LABELS, type Kind } from "@/lib/sorting";
 
 async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
@@ -133,11 +134,7 @@ export default async function Today() {
 
         <section className="card t-todo">
           <div className="card-head"><span className="label">To-dos · Google Tasks</span><a href="/tasks">All</a></div>
-          <form className="inline" action={quickAddTask}>
-            <label className="sr" htmlFor="new-task">New to-do</label>
-            <input id="new-task" name="title" placeholder="Add a to-do" />
-            <button type="submit" className="small">Add</button>
-          </form>
+          <AddTaskForm id="new-task" placeholder="Add a to-do" small />
           {tasks.error && <p className="small muted">{tasks.error}</p>}
           {dueTasks.length === 0 && !tasks.error && <p className="muted">Nothing due. Lovely.</p>}
           {dueTasks.map((t) => (

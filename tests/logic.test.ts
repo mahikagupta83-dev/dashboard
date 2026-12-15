@@ -5,6 +5,7 @@ import { e1rm, isPersonalBest, nextTarget, progressByDay, rollingAverage, setsPe
 import { addDays, quarterOf, weekStart, weekday } from "../lib/dates.ts";
 import { lastDayOfMonth, nudges } from "../lib/nudges.ts";
 import { readableAccent } from "../lib/theme.ts";
+import { alreadyOpen, findCopies } from "../lib/taskcopies.ts";
 
 test("estimated one-rep max", () => {
   assert.equal(e1rm(100, 1), 100);
@@ -144,4 +145,17 @@ test("Substack: notes go to Substack ideas", () => {
   assert.equal(guessKind("Substack: why I lift heavy"), "substack");
   assert.equal(guessKind("Post idea - quarterly colour"), "substack");
   assert.equal(guessKind("Substance over style, always"), "note");
+});
+
+test("to-dos: repeated copies are found and one of each is kept", () => {
+  const t = (id: string, title: string, extra: Partial<{ list: string; due: string; done: boolean }> = {}) =>
+    ({ id, list: "a", title, done: false, ...extra });
+  const tasks = [t("1", "Call the bank"), t("2", "call the bank "), t("3", "Call the bank.", { due: "2026-12-20" }),
+    t("4", "Buy milk"), t("5", "Buy milk", { done: true }), t("6", "Call the bank", { list: "b" })];
+  const found = findCopies(tasks);
+  assert.equal(found.length, 1);
+  assert.equal(found[0].keep.id, "3");
+  assert.deepEqual(found[0].copies.map((c) => c.id), ["1", "2"]);
+  assert.equal(alreadyOpen(tasks, "  CALL the bank"), true);
+  assert.equal(alreadyOpen([t("5", "Buy milk", { done: true })], "Buy milk"), false);
 });

@@ -1,11 +1,14 @@
 import { niceDate, todayISO } from "@/lib/dates";
 import { listTasks, tryGoogle } from "@/lib/google";
-import { quickAddTask, toggleTask } from "../actions";
+import { AddTaskForm } from "@/components/AddTaskForm";
+import { findCopies } from "@/lib/taskcopies";
+import { removeTaskCopies, toggleTask } from "../actions";
 
 export default async function Tasks({ searchParams }: { searchParams: Promise<{ done?: string }> }) {
   const showDone = (await searchParams).done === "1";
   const today = todayISO();
   const tasks = await tryGoogle(() => listTasks({ showCompleted: showDone }));
+  const copies = showDone ? [] : findCopies(tasks.data ?? []);
   const lists = [...new Set((tasks.data ?? []).map((t) => t.listName))];
   return (
     <>
@@ -18,15 +21,21 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
       </header>
       <p className="muted small">These are your Google Tasks, so they’re the same on your iPhone (Google Tasks app), on Windows at work (Gmail or Google Calendar side panel) and here. Tasks with a date remind you on your phone.</p>
       <section className="card">
-        <form className="inline" action={quickAddTask}>
-          <label className="sr" htmlFor="t-title">New to-do</label>
-          <input id="t-title" name="title" placeholder="New to-do or reminder" />
-          <label className="sr" htmlFor="t-due">Due date</label>
-          <input id="t-due" name="due" type="date" style={{ maxWidth: 170 }} />
-          <button type="submit">Add</button>
-        </form>
+        <AddTaskForm id="t-title" placeholder="New to-do or reminder" withDue />
       </section>
       {tasks.error && <p className="error">{tasks.error}</p>}
+      {copies.length > 0 && (
+        <section className="card soft">
+          <p style={{ margin: "0 0 10px" }}>
+            Some to-dos are in more than once:{" "}
+            {copies.map((c) => `“${c.title}” ×${c.copies.length + 1}`).join(", ")}.
+          </p>
+          <form action={removeTaskCopies}>
+            <button type="submit">Remove the extra copies</button>
+          </form>
+          <p className="small muted">Keeps one of each. The extra copies are deleted from Google Tasks.</p>
+        </section>
+      )}
       {lists.map((l) => (
         <section key={l} className="card">
           <h3>{l}</h3>

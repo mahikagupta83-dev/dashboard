@@ -9,7 +9,8 @@ import { addSubstackIdea, SUBSTACK_STATUSES } from "@/lib/data";
 import { setSetting, sql } from "@/lib/db";
 import { boardUrl } from "@/lib/pinterest";
 import { addDays, todayISO, weekday } from "@/lib/dates";
-import { addTask, createEvent, deleteEvent, setTaskDone, updateEvent } from "@/lib/google";
+import { addTask, createEvent, deleteEvent, deleteTask, listTasks, setTaskDone, updateEvent } from "@/lib/google";
+import { alreadyOpen, findCopies } from "@/lib/taskcopies";
 
 // Every change made on the site goes through here. Each one checks you're signed in first.
 async function guard() {
@@ -226,7 +227,17 @@ export async function deleteIdea(f: FormData) {
 export async function quickAddTask(f: FormData) {
   await guard();
   const title = str(f, "title");
-  if (title) await addTask(title, { due: str(f, "due") || undefined });
+  // Never add a second open copy of the same to-do (e.g. Enter pressed twice on a slow connection).
+  if (title && !alreadyOpen(await listTasks(), title)) await addTask(title, { due: str(f, "due") || undefined });
+  done("/tasks");
+}
+
+/** Deletes repeated open to-dos, keeping one of each. Only runs when the owner taps the button. */
+export async function removeTaskCopies() {
+  await guard();
+  for (const g of findCopies(await listTasks())) {
+    for (const t of g.copies) await deleteTask(t.list, t.id);
+  }
   done("/tasks");
 }
 

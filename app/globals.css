@@ -330,3 +330,17 @@ input,textarea,select{background:color-mix(in srgb,var(--card) 80%,var(--ground)
 :root { --display: var(--font-display); }
 .pill { border-radius: 999px !important; border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent) !important; letter-spacing: .01em !important; text-transform: none !important; font-weight: 500 !important; }
 .pill[aria-current="true"], .card-head .pill[aria-current="true"] { background: var(--ink) !important; color: var(--card) !important; border-color: var(--ink) !important; }
+
+/* Fold boxes away on the phone (components/FoldCards.tsx) */
+.card-head .fold { display: none; }
+@media (max-width: 860px) {
+  .card-head { align-items: center; }
+  .card-head > .label { margin-right: auto; }
+  .card-head button.fold { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px !important; height: 44px !important; margin: -10px -12px -10px 0; padding: 0 !important; border-radius: 50% !important;
+    background: transparent !important; color: inherit !important; border: 0 !important; box-shadow: none !important; }
+  .card-head .fold::before { content: ""; width: 9px; height: 9px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .2s; }
+  .card.folded .card-head .fold::before { transform: translateY(2px) rotate(-135deg); }
+  .card.folded > :not(.card-head) { display: none !important; }
+  .card.folded > .card-head { margin-bottom: 0 !important; padding-bottom: 0 !important; }
+  .card.folded { min-height: 0 !important; padding-top: 16px !important; padding-bottom: 16px !important; }
+}
