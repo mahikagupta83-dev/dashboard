@@ -2,7 +2,7 @@
 
 Your private personal dashboard: Today at a glance, fitness (sets, progressive overload, muscle
 groups, bodyweight), Google Calendar and Tasks, Gmail, habits, goals with check-ins, journal,
-books, Pinterest mood boards, Substack and Spotify, money from the finance app, and a 7am email.
+books, Pinterest mood boards, Substack and Spotify, money from the finance app, and an evening email at 7pm.
 
 It works like the finance app: a private website on Vercel that only your Google account can open.
 

@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import { todayISO } from "@/lib/dates";
+import { addDays, todayISO } from "@/lib/dates";
 import { amount, isoDay, parseWorkouts, weightKg } from "@/lib/healthsync";
 import { bearerOk, unauthorized } from "@/lib/keys";
 
@@ -7,7 +7,9 @@ import { bearerOk, unauthorized } from "@/lib/keys";
 //   sends  {"weight": "64.2 kg", "weight_date": "2026-12-14", "calories": "1650 kcal", "protein": 110, "steps": 9400}
 //   gets   {"saved": true, "weights": [{"day": "2026-12-13", "kg": 64.5}]}  <- weights typed on the website,
 //          for the Shortcut to save into Apple Health. They're marked as sent.
-// Optional: "workouts": [{"type": "Traditional Strength Training", "start": "2026-12-16T07:30:00Z", "minutes": 52, "kcal": 310}]
+// Optional: "active": 420 (Active Energy today, so the calorie goal grows when you move),
+//           "want_foods": true (get back food logged on the site, to save into Health),
+//           "workouts": [{"type": "Traditional Strength Training", "start": "2026-12-16T07:30:00Z", "minutes": 52, "kcal": 310}]
 export async function POST(req: Request) {
   if (!bearerOk(req, "INGEST_KEY")) return unauthorized();
   const b = await req.json().catch(() => null);
@@ -43,8 +45,16 @@ export async function POST(req: Request) {
   }
 
   const rows = await s`update bodyweight set sent_to_health = true where not sent_to_health and source = 'site' returning day, kg`;
+  // Food logged on the website, for the Shortcut to save into Apple Health as Dietary Energy.
+  // Only when the Shortcut asks ("want_foods": true), so nothing is marked sent that Health never got.
+  const foods = b.want_foods === true
+    ? await s`update food_log set sent_to_health_at = clock_timestamp()
+              where sent_to_health_at is null and day >= ${addDays(today, -1)} returning name, kcal, protein, day`
+    : [];
+
   return Response.json({
     saved: true,
+    foods: foods.map((f) => ({ name: f.name, kcal: f.kcal, protein: f.protein == null ? null : Number(f.protein), day: f.day instanceof Date ? f.day.toISOString().slice(0, 10) : String(f.day) })),
     workouts: workouts.length,
     weights: rows.map((r) => ({ day: r.day instanceof Date ? r.day.toISOString().slice(0, 10) : String(r.day), kg: Number(r.kg) })),
   });

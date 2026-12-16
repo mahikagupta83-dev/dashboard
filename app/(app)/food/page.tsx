@@ -1,6 +1,6 @@
 import { NotReady } from "@/components/NotReady";
 import { hasDatabase } from "@/lib/db";
-import { foodLog, healthDays, recentFoods } from "@/lib/data";
+import { dayEnergy, foodLog, recentFoods } from "@/lib/data";
 import { niceDate, todayISO } from "@/lib/dates";
 import { Suspense } from "react";
 
@@ -64,7 +64,7 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
   const canAsk = foodGuessReady();
   let guesses: Food[] = [];
   const today = todayISO();
-  const [log, recent, health] = await Promise.all([foodLog(today), recentFoods(), healthDays(2)]);
+  const [log, recent, energy] = await Promise.all([foodLog(today), recentFoods(), dayEnergy(today)]);
   let results: Food[] = [];
   let error = "";
   if (q) {
@@ -78,7 +78,7 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
   }
   const total = log.reduce((t, e) => t + e.kcal, 0);
   const protein = log.reduce((t, e) => t + (e.protein ?? 0), 0);
-  const fromHealth = health.find((h) => h.day === today)?.calories ?? null;
+  const fromHealth = energy.healthEaten || null;
   return (
     <>
       <header>
@@ -125,8 +125,14 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
       </section>
 
       <section className="card">
-        <div className="card-head"><span className="label">Today</span><span className="small"><b>{(total + (fromHealth ?? 0)).toLocaleString("en-GB")}</b> of {CALORIE_TARGET.toLocaleString("en-GB")} kcal{protein ? ` · ${Math.round(protein)} g protein logged here` : ""}</span></div>
-        <Progress value={total + (fromHealth ?? 0)} max={CALORIE_TARGET} label="Calories today" />
+        <div className="card-head"><span className="label">Today</span><span className="small"><b>{energy.eaten.toLocaleString("en-GB")}</b> of {energy.goal.toLocaleString("en-GB")} kcal</span></div>
+        <Progress value={energy.eaten} max={energy.goal} label="Calories eaten today" />
+        <div className="energy">
+          <div><span className="label">Eaten</span><b>{energy.eaten.toLocaleString("en-GB")}</b></div>
+          <div><span className="label">Burnt moving</span><b>{energy.burnt.toLocaleString("en-GB")}</b></div>
+          <div><span className="label">Goal</span><b>{energy.goal.toLocaleString("en-GB")}</b><span className="small muted">{CALORIE_TARGET.toLocaleString("en-GB")} + burnt</span></div>
+          <div><span className="label">{energy.left >= 0 ? "Left" : "Over"}</span><b>{Math.abs(energy.left).toLocaleString("en-GB")}</b></div>
+        </div>
         {log.length === 0 && <p className="muted">Nothing logged here yet today.</p>}
         <ul className="list food-list">
           {log.map((e) => (
@@ -143,7 +149,7 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
           ))}
         </ul>
         {fromHealth != null && (
-          <p className="small muted">That includes {fromHealth.toLocaleString("en-GB")} kcal from Apple Health (MyFitnessPal). Log each meal in one place only so nothing counts twice.</p>
+          <p className="small muted">Eaten includes {fromHealth.toLocaleString("en-GB")} kcal from Apple Health (MyFitnessPal). Log each meal in one place only so nothing counts twice.</p>
         )}
       </section>
 

@@ -4,7 +4,7 @@ import { NotReady } from "@/components/NotReady";
 import { getSetting, hasDatabase } from "@/lib/db";
 import { addDays, greeting, londonMidnight, niceDate, timeOf, todayISO, WD, weekStart, weekday } from "@/lib/dates";
 import { checkEmailIn } from "@/lib/emailin";
-import { bodyweight, books, foodLog, planNeedsSync, watchWorkouts, goals, habitsWithLogs, healthDays, inbox, journal, plan, sessions, streak } from "@/lib/data";
+import { bodyweight, books, dayEnergy, foodLog, planNeedsSync, watchWorkouts, goals, habitsWithLogs, healthDays, inbox, journal, plan, sessions, streak } from "@/lib/data";
 import { rollingAverage } from "@/lib/fitness";
 import { FINANCE_URL, financeSummary, gbp } from "@/lib/finance";
 import { listBirthdays, listEvents, listTasks, searchMail, tryGoogle } from "@/lib/google";
@@ -96,7 +96,10 @@ export default async function Today() {
   const foodKcal = foodToday.reduce((t, e) => t + e.kcal, 0);
   const foodProtein = foodToday.reduce((t, e) => t + (e.protein ?? 0), 0);
   const needsSync = await safe(() => planNeedsSync(), false);
-  const kcalToday = (todayHealth?.calories ?? 0) + foodKcal;
+  const energy = await safe(() => dayEnergy(today), null);
+  const kcalToday = energy?.eaten ?? (todayHealth?.calories ?? 0) + foodKcal;
+  const goal = energy?.goal ?? CALORIE_TARGET;
+  const burnt = energy?.burnt ?? 0;
   const trained = new Set([...recent, ...watch].filter((x) => x.day >= ws).map((x) => x.day));
   const openTasks = (tasks.data ?? []).filter((t) => !t.done);
   const dueTasks = openTasks.filter((t) => !t.due || t.due.slice(0, 10) <= today).slice(0, 8);
@@ -116,13 +119,14 @@ export default async function Today() {
     <>
       <a className="body-strip" href="/food">
         <span className="bs-row">
-          <span><b>{kcalToday.toLocaleString("en-GB")}</b> / {CALORIE_TARGET.toLocaleString("en-GB")} kcal</span>
-          <span><b>{Math.round((todayHealth?.protein ?? 0) + foodProtein)}</b> g protein</span>
+          <span><b>{kcalToday.toLocaleString("en-GB")}</b> / {goal.toLocaleString("en-GB")} kcal</span>
+          {burnt > 0 && <span><b>{burnt.toLocaleString("en-GB")}</b> burnt</span>}
+          <span><b>{energy?.protein ?? Math.round((todayHealth?.protein ?? 0) + foodProtein)}</b> g protein</span>
           {lastWeight && <span><b>{lastWeight.kg}</b> kg</span>}
           {todayHealth?.steps ? <span><b>{todayHealth.steps.toLocaleString("en-GB")}</b> steps</span> : null}
           <span className="go">Log food</span>
         </span>
-        <Progress value={kcalToday} max={CALORIE_TARGET} label={`Calories: ${kcalToday} of ${CALORIE_TARGET}`} />
+        <Progress value={kcalToday} max={goal} label={`Calories: ${kcalToday} eaten of ${goal}`} />
       </a>
       <header>
         <div className="label">{niceDate(today)}</div>
@@ -203,8 +207,10 @@ export default async function Today() {
           <div className="label" style={{ marginTop: 6 }}>Body</div>
           <div className="between small"><span>Weight</span><b>{lastWeight ? `${lastWeight.kg} kg` : <a href="/fitness#weight">Log today</a>}</b></div>
           {avg && <div className="between small"><span>7-day average</span><span>{avg.avg} kg</span></div>}
-          <div className="between small"><span>Calories today</span><span>{kcalToday.toLocaleString("en-GB")} of {CALORIE_TARGET.toLocaleString("en-GB")} kcal</span></div>
-          <Progress value={kcalToday} max={CALORIE_TARGET} label="Calories today" />
+          <div className="between small"><span>Eaten</span><span>{kcalToday.toLocaleString("en-GB")} of {goal.toLocaleString("en-GB")} kcal</span></div>
+          <Progress value={kcalToday} max={goal} label="Calories eaten today" />
+          <div className="between small"><span>Burnt moving</span><span>{burnt ? `${burnt.toLocaleString("en-GB")} kcal` : "from Apple Health"}</span></div>
+          <div className="between small"><span>{goal - kcalToday >= 0 ? "Left today" : "Over today"}</span><b>{Math.abs(goal - kcalToday).toLocaleString("en-GB")} kcal</b></div>
           <a className="small" href="/food">Search and log food</a>
           {todayHealth?.protein ? <div className="between small"><span>Protein</span><span>{todayHealth.protein} g</span></div> : null}
           <a className="btn ghost small" href="/fitness/plan">Gym schedule</a>

@@ -124,3 +124,22 @@ export function parseEstimate(text: string | null): Food[] {
   }
   return out;
 }
+
+/** The day's calorie budget. The goal starts at CALORIE_TARGET and grows by what Apple Health says you
+ *  burnt moving (active energy, which includes workouts). Food logged on the site counts unless it has
+ *  already gone to Apple Health before Health's figure was last read (then it's inside that figure). */
+export function energyBudget(o: {
+  healthEaten: number | null;
+  healthReadAt: string | null;
+  foods: { kcal: number; protein: number | null; sentToHealthAt: string | null }[];
+  active: number | null;
+  base?: number;
+}) {
+  const readAt = o.healthReadAt ? Date.parse(o.healthReadAt) : null;
+  const counted = o.foods.filter((f) => !f.sentToHealthAt || readAt === null || Date.parse(f.sentToHealthAt) >= readAt);
+  const siteEaten = counted.reduce((t, f) => t + f.kcal, 0);
+  const eaten = (o.healthEaten ?? 0) + siteEaten;
+  const burnt = Math.max(0, o.active ?? 0);
+  const goal = (o.base ?? CALORIE_TARGET) + burnt;
+  return { eaten, siteEaten, healthEaten: o.healthEaten ?? 0, burnt, goal, left: goal - eaten, net: eaten - burnt };
+}

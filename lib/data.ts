@@ -1,5 +1,6 @@
 import { getSetting, setSetting, sql } from "@/lib/db";
 import { addDays, todayISO, weekStart } from "@/lib/dates";
+import { energyBudget } from "@/lib/food";
 import { DEFAULT_SETS_PER_WEEK, MUSCLES, PLAN_UPDATE, STARTER_EXERCISES, STARTER_PLAN } from "@/lib/fitness";
 
 // Reading and writing the dashboard's own data (everything that isn't Google, Pinterest or Substack).
@@ -248,9 +249,9 @@ export async function bodyweight(days = 90) {
   return rows.map((r) => ({ day: iso(r.day), kg: Number(r.kg), source: r.source as string }));
 }
 
-export type FoodEntry = { id: number; day: string; name: string; brand: string; grams: number; kcal: number; protein: number | null; kcal100: number; protein100: number | null; portion: boolean };
+export type FoodEntry = { id: number; day: string; name: string; brand: string; grams: number; kcal: number; protein: number | null; kcal100: number; protein100: number | null; portion: boolean; sentToHealthAt: string | null };
 const foodRow = (r: any): FoodEntry => ({ id: r.id, day: iso(r.day), name: r.name, brand: r.brand, grams: Number(r.grams), kcal: r.kcal,
-  protein: r.protein == null ? null : Number(r.protein), kcal100: r.kcal100, protein100: r.protein100 == null ? null : Number(r.protein100), portion: Boolean(r.portion) });
+  protein: r.protein == null ? null : Number(r.protein), kcal100: r.kcal100, protein100: r.protein100 == null ? null : Number(r.protein100), portion: Boolean(r.portion), sentToHealthAt: r.sent_to_health_at ? new Date(r.sent_to_health_at).toISOString() : null });
 
 /** What was logged on the Food page on one day. */
 export async function foodLog(day: string): Promise<FoodEntry[]> {
@@ -275,5 +276,16 @@ export async function watchWorkouts(days = 14) {
 export async function healthDays(days = 14) {
   const s = await sql();
   const rows = await s`select * from health_days where day > ${addDays(todayISO(), -days)} order by day`;
-  return rows.map((r) => ({ day: iso(r.day), calories: num(r.calories), protein: num(r.protein), steps: num(r.steps), active_kcal: num(r.active_kcal) }));
+  return rows.map((r) => ({ day: iso(r.day), calories: num(r.calories), protein: num(r.protein), steps: num(r.steps), active_kcal: num(r.active_kcal), updated_at: r.updated_at ? new Date(r.updated_at).toISOString() : null }));
+}
+
+/** Today's eaten / burnt / goal, from Apple Health plus food logged here (see energyBudget). */
+export async function dayEnergy(day: string) {
+  const [health, foods] = await Promise.all([healthDays(3), foodLog(day)]);
+  const h = health.find((x) => x.day === day);
+  return {
+    ...energyBudget({ healthEaten: h?.calories ?? null, healthReadAt: h?.updated_at ?? null, foods, active: h?.active_kcal ?? null }),
+    protein: Math.round((h?.protein ?? 0) + foods.reduce((t, f) => t + (f.protein ?? 0), 0)),
+    steps: h?.steps ?? null,
+  };
 }

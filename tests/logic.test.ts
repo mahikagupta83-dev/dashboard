@@ -6,7 +6,7 @@ import { addDays, quarterOf, weekStart, weekday } from "../lib/dates.ts";
 import { lastDayOfMonth, nudges } from "../lib/nudges.ts";
 import { readableAccent } from "../lib/theme.ts";
 import { alreadyOpen, findCopies } from "../lib/taskcopies.ts";
-import { forGrams, parseEstimate, parseProduct, parseSearch, shorterQueries } from "../lib/food.ts";
+import { energyBudget, forGrams, parseEstimate, parseProduct, parseSearch, shorterQueries } from "../lib/food.ts";
 import { parseWorkouts } from "../lib/healthsync.ts";
 
 test("estimated one-rep max", () => {
@@ -194,4 +194,18 @@ test("food: Claude's estimates are read as per-100 g foods", () => {
   assert.deepEqual(f[0], { code: "claude-0", name: "Gingerbread cappuccino, almond, large", brand: "Caffè Nero", kcal100: 48, protein100: 0.8, servingG: 400 });
   assert.deepEqual(parseEstimate("no idea"), []);
   assert.deepEqual(parseEstimate('[{"name":"x","grams":0,"kcal":10}]'), []);
+});
+
+test("calories: the goal grows with what you burn, and food sent to Health isn't counted twice", () => {
+  const read = "2026-12-16T12:00:00.000Z";
+  const b = energyBudget({
+    healthEaten: 900, healthReadAt: read, active: 400,
+    foods: [
+      { kcal: 190, protein: 3, sentToHealthAt: null },                          // only on the site: counts
+      { kcal: 300, protein: 20, sentToHealthAt: "2026-12-16T11:00:00.000Z" },  // already inside Health's 900
+      { kcal: 100, protein: 5, sentToHealthAt: "2026-12-16T12:00:01.000Z" },   // sent after Health was read: counts
+    ],
+  });
+  assert.deepEqual(b, { eaten: 1190, siteEaten: 290, healthEaten: 900, burnt: 400, goal: 1900, left: 710, net: 790 });
+  assert.equal(energyBudget({ healthEaten: null, healthReadAt: null, foods: [], active: null }).goal, 1500);
 });

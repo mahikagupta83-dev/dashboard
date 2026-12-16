@@ -1,7 +1,7 @@
 import { sendDailyBrief } from "@/lib/brief";
 import { bearerOk, unauthorized } from "@/lib/keys";
 
-// Vercel runs this every morning (see vercel.json) and sends CRON_SECRET with it.
+// Vercel runs this every evening (see vercel.json) and sends CRON_SECRET with it.
 export const maxDuration = 120;
 
 export async function GET(req: Request) {

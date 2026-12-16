@@ -44,11 +44,11 @@ export default async function Settings() {
         </ul>
       </section>
       <section className="card">
-        <h3>Morning email</h3>
-        <p className="small muted">Arrives at 7am every day (8am in summer time). Try it now to see how it looks.</p>
+        <h3>Evening email</h3>
+        <p className="small muted">Arrives at 7pm every day (8pm in summer time): how today went (calories, training, habits) and what’s coming tomorrow. Try it now to see how it looks.</p>
         <form action={sendBriefNow}><button type="submit" disabled={!mailerConfigured()}>Send me today’s email now</button></form>
       </section>
-      <List id="brief" k="brief_directions" label="Your 7am email: directions" value={directions} hint="Tell your chief of staff what you want each morning: tone, what to include, what to skip." />
+      <List id="brief" k="brief_directions" label="Your evening email: what you want from it" value={directions} hint="Tell your chief of staff what you want each evening: tone, what to include, what to skip." />
       <section className="card" id="pinterest">
         <h3>Pinterest boards</h3>
         <p className="small muted">In the Pinterest app, open a board, tap Share (or ⋯), then Copy link, and paste it here. One per line. Boards must be public (not secret). Name one “Theme · Q1” (Q2, Q3, Q4) to set that quarter’s colours.</p>
