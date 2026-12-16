@@ -7,7 +7,7 @@ import { lastDayOfMonth, nudges } from "../lib/nudges.ts";
 import { readableAccent } from "../lib/theme.ts";
 import { alreadyOpen, findCopies } from "../lib/taskcopies.ts";
 import { energyBudget, forGrams, parseEstimate, parseProduct, parseSearch, shorterQueries } from "../lib/food.ts";
-import { parseWorkouts } from "../lib/healthsync.ts";
+import { fromAutoExport, parseWorkouts } from "../lib/healthsync.ts";
 import { cardioRow, fmtPace, isCardio, joinBackToBack, kmh, matchesCardio, paceSec, parseDuration, runAdvice } from "../lib/runs.ts";
 
 test("estimated one-rep max", () => {
@@ -276,4 +276,16 @@ test("workouts: Shortcuts-style dates and durations", () => {
   const [x] = parseWorkouts([{ type: "Run", start: "2026-12-16T20:58:00Z", duration: "0:22:33" }]);
   assert.equal(x.seconds, 1353);
   assert.equal(parseWorkouts([{ type: "Run", start: "not a date" }]).length, 0);
+});
+
+test("workouts: Health Auto Export's format is understood", () => {
+  const w = parseWorkouts(fromAutoExport({ data: { workouts: [
+    { name: "Indoor Run", start: "2026-12-16 20:41:00 +0000", end: "2026-12-16 20:56:31 +0000", duration: 931,
+      distance: { qty: 2.04, units: "km" }, activeEnergyBurned: { qty: 122, units: "kcal" }, avgHeartRate: { qty: 178, units: "count/min" } },
+    { name: "Outdoor Run", start: "2026-12-17 07:00:00 +0000", duration: 1800, distance: { qty: 3.1, units: "mi" } },
+  ] } }));
+  assert.equal(w.length, 2);
+  assert.deepEqual([w[0].type, w[0].day, w[0].seconds, w[0].km, w[0].kcal, w[0].hr], ["Indoor Run", "2026-12-16", 931, 2.04, 122, 178]);
+  assert.equal(w[1].km, 4.99);
+  assert.deepEqual(fromAutoExport({ weight: 63 }), []);
 });

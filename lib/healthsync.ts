@@ -74,3 +74,29 @@ function clockMinutes(v: unknown): number | null {
   if (!m) return null;
   return Number(m[1] ?? 0) * 60 + Number(m[2]) + Number(m[3]) / 60;
 }
+
+/** The "Health Auto Export" app (REST API automation) posts {"data": {"workouts": [...], "metrics": [...]}}.
+ *  Its workouts look like {"name": "Indoor Run", "start": "2026-12-16 20:41:00 +0000", "end": "…", "duration": 931,
+ *  "distance": {"qty": 2.04, "units": "km"}, "activeEnergyBurned": {"qty": 122, "units": "kcal"}, "avgHeartRate": {"qty": 178}}.
+ *  This turns them into the same shape the Shortcut sends, so both work. */
+export function fromAutoExport(body: any): unknown[] {
+  const list = body?.data?.workouts;
+  if (!Array.isArray(list)) return [];
+  const q = (v: any) => (v && typeof v === "object" ? v.qty ?? v.avg ?? v.Avg : v);
+  const unitOf = (v: any) => (v && typeof v === "object" ? String(v.units ?? "") : "");
+  return list.slice(0, 50).map((w: any) => {
+    const dist = w.distance ?? w.totalDistance;
+    const energy = w.activeEnergyBurned ?? w.activeEnergy ?? w.totalEnergy;
+    const hr = w.avgHeartRate ?? w.heartRate?.avg ?? w.averageHeartRate;
+    const secs = Number(w.duration);
+    return {
+      type: w.name ?? w.workoutActivityType ?? "Workout",
+      start: w.start,
+      end: w.end,
+      minutes: Number.isFinite(secs) && secs > 0 ? secs / 60 : undefined,
+      distance: q(dist) != null ? `${q(dist)} ${unitOf(dist) || "km"}` : undefined,
+      kcal: q(energy) != null && !/kj/i.test(unitOf(energy)) ? q(energy) : q(energy) != null ? Number(q(energy)) / 4.184 : undefined,
+      hr: q(hr),
+    };
+  });
+}

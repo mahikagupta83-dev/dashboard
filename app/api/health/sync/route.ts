@@ -3,7 +3,7 @@ import { after } from "next/server";
 
 import { sendDailyBrief } from "@/lib/brief";
 import { addDays, EVENING_EMAIL_HOUR, londonHour, todayISO } from "@/lib/dates";
-import { amount, isoDay, parseWorkouts, weightKg } from "@/lib/healthsync";
+import { amount, fromAutoExport, isoDay, parseWorkouts, weightKg } from "@/lib/healthsync";
 import { bearerOk, unauthorized } from "@/lib/keys";
 
 // One iPhone Shortcut does the whole Apple Health sync in a single request:
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
               steps = coalesce(excluded.steps, health_days.steps), active_kcal = coalesce(excluded.active_kcal, health_days.active_kcal), updated_at = now()`;
   }
 
-  const workouts = parseWorkouts(b.workouts);
+  const workouts = parseWorkouts([...(Array.isArray(b.workouts) ? b.workouts : []), ...fromAutoExport(b)]);
   for (const w of workouts) {
     await s`insert into watch_workouts (start, type, day, minutes, seconds, kcal, km, hr)
             values (${w.start}, ${w.type}, ${w.day}, ${w.minutes}, ${w.seconds}, ${w.kcal}, ${w.km}, ${w.hr})
