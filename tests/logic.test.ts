@@ -6,7 +6,7 @@ import { addDays, quarterOf, weekStart, weekday } from "../lib/dates.ts";
 import { lastDayOfMonth, nudges } from "../lib/nudges.ts";
 import { readableAccent } from "../lib/theme.ts";
 import { alreadyOpen, findCopies } from "../lib/taskcopies.ts";
-import { forGrams, parseProduct, parseSearch } from "../lib/food.ts";
+import { forGrams, parseEstimate, parseProduct, parseSearch, shorterQueries } from "../lib/food.ts";
 import { parseWorkouts } from "../lib/healthsync.ts";
 
 test("estimated one-rep max", () => {
@@ -172,6 +172,8 @@ test("food search: products are read, repeats and unusable ones dropped", () => 
   assert.equal(parseSearch({ products: [yog, { ...yog, code: "2" }, { product_name: "x" }] }).length, 1);
   assert.deepEqual(forGrams({ kcal100: 99, protein100: 3.7 }, 150), { kcal: 149, protein: 5.6 });
   assert.deepEqual(forGrams({ kcal100: 250, protein100: null }, 40), { kcal: 100, protein: null });
+  assert.equal(parseProduct({ product_name: "Greek Yogurt", brands: ["xx:Tesco"], nutriments: { "energy-kcal_100g": 132 } })!.brand, "Tesco");
+  assert.deepEqual(shorterQueries("caffe nero gingerbread cappuccino"), ["caffe nero gingerbread cappuccino", "caffe nero gingerbread", "caffe nero"]);
 });
 
 test("health sync: watch workouts are read safely", () => {
@@ -185,4 +187,11 @@ test("health sync: watch workouts are read safely", () => {
   assert.deepEqual(w[0], { type: "Traditional Strength Training", start: "2026-12-16T07:30:00.000Z", day: "2026-12-16", minutes: 52, kcal: 310 });
   assert.equal(w[1].minutes, 30);
   assert.deepEqual(parseWorkouts("not a list"), []);
+});
+
+test("food: Claude's estimates are read as per-100 g foods", () => {
+  const f = parseEstimate('Here you go: [{"name":"Gingerbread cappuccino, almond, large","brand":"Caffè Nero","grams":400,"kcal":190,"protein":3}]');
+  assert.deepEqual(f[0], { code: "claude-0", name: "Gingerbread cappuccino, almond, large", brand: "Caffè Nero", kcal100: 48, protein100: 0.8, servingG: 400 });
+  assert.deepEqual(parseEstimate("no idea"), []);
+  assert.deepEqual(parseEstimate('[{"name":"x","grams":0,"kcal":10}]'), []);
 });

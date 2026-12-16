@@ -361,3 +361,5 @@ input,textarea,select{background:color-mix(in srgb,var(--card) 80%,var(--ground)
   .body-strip b { color: var(--card); font-weight: 700; font-size: 14px; }
   .body-strip .go { margin-left: auto; padding-left: 8px; text-decoration: underline; text-underline-offset: 3px; }
 }
+.food-manual { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: end; margin-top: 12px; }
+@media (max-width: 700px) { .food-manual { grid-template-columns: 1fr 1fr; } .food-manual > label:first-child { grid-column: 1 / -1; } }

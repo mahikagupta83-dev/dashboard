@@ -70,6 +70,7 @@ create table if not exists health_days (day date primary key, calories int, prot
 create table if not exists food_log (id serial primary key, day date not null, name text not null,
   brand text not null default '', grams numeric not null, kcal int not null, protein numeric,
   kcal100 int not null, protein100 numeric, created_at timestamptz default now());
+alter table food_log add column if not exists portion boolean not null default false;
 
 create table if not exists watch_workouts (start timestamptz not null, type text not null, day date not null,
   minutes int, kcal int, primary key (start, type));

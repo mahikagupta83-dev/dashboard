@@ -2,10 +2,27 @@ import { NotReady } from "@/components/NotReady";
 import { hasDatabase } from "@/lib/db";
 import { foodLog, healthDays, recentFoods } from "@/lib/data";
 import { niceDate, todayISO } from "@/lib/dates";
-import { searchFoods, type Food } from "@/lib/food";
-import { addFood, deleteFood } from "../actions";
+import { Suspense } from "react";
 
-function AddForm({ f, grams }: { f: Pick<Food, "name" | "brand" | "kcal100" | "protein100">; grams: number }) {
+import { SearchBox } from "@/components/SearchBox";
+import { searchFoods, type Food } from "@/lib/food";
+import { estimateFood, foodGuessReady } from "@/lib/foodguess";
+import { addFood, addFoodManual, deleteFood } from "../actions";
+
+function AddForm({ f, grams, portion = false }: { f: Pick<Food, "name" | "brand" | "kcal100" | "protein100">; grams: number; portion?: boolean }) {
+  if (portion) {
+    return (
+      <form action={addFood} className="inline food-add">
+        <input type="hidden" name="name" value={f.name} />
+        <input type="hidden" name="brand" value={f.brand} />
+        <input type="hidden" name="kcal100" value={f.kcal100} />
+        {f.protein100 != null && <input type="hidden" name="protein100" value={f.protein100} />}
+        <input type="hidden" name="grams" value="100" />
+        <input type="hidden" name="portion" value="1" />
+        <button type="submit" className="small">Add again</button>
+      </form>
+    );
+  }
   return (
     <form action={addFood} className="inline food-add">
       <input type="hidden" name="name" value={f.name} />
@@ -20,9 +37,31 @@ function AddForm({ f, grams }: { f: Pick<Food, "name" | "brand" | "kcal100" | "p
   );
 }
 
-export default async function FoodPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+function FoodList({ foods }: { foods: Food[] }) {
+  return (
+    <ul className="list food-list">
+      {foods.map((f) => (
+        <li key={f.code || `${f.name}-${f.brand}`}>
+          <div>
+            <b>{f.name}</b>{f.brand && <span className="muted"> · {f.brand}</span>}
+            <div className="small muted">
+              {f.kcal100} kcal per 100 g{f.protein100 != null && ` · ${f.protein100} g protein`}
+              {f.servingG && ` · a portion is ${f.servingG} g (${Math.round((f.kcal100 * f.servingG) / 100)} kcal)`}
+            </div>
+          </div>
+          <AddForm f={f} grams={f.servingG ?? 100} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default async function FoodPage({ searchParams }: { searchParams: Promise<{ q?: string; ask?: string }> }) {
   if (!hasDatabase()) return <NotReady />;
-  const q = ((await searchParams).q ?? "").trim();
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim();
+  const canAsk = foodGuessReady();
+  let guesses: Food[] = [];
   const today = todayISO();
   const [log, recent, health] = await Promise.all([foodLog(today), recentFoods(), healthDays(2)]);
   let results: Food[] = [];
@@ -31,8 +70,10 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
     try {
       results = await searchFoods(q);
     } catch {
-      error = "The food database didn’t answer. Try again in a moment.";
+      error = "The food database didn’t answer.";
     }
+    // Claude is the backup: automatically when nothing is found, or when asked.
+    if (canAsk && (sp.ask === "1" || results.length === 0)) guesses = await estimateFood(q).catch(() => []);
   }
   const total = log.reduce((t, e) => t + e.kcal, 0);
   const protein = log.reduce((t, e) => t + (e.protein ?? 0), 0);
@@ -45,11 +86,9 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
       </header>
 
       <section className="card">
-        <form className="inline" action="/food" method="get" role="search">
-          <label className="sr" htmlFor="food-q">Search foods</label>
-          <input id="food-q" name="q" defaultValue={q} placeholder="e.g. Pret falafel wrap, Tesco greek yogurt, banana" autoComplete="off" />
-          <button type="submit">Search</button>
-        </form>
+        <Suspense>
+          <SearchBox id="food-q" label="Search foods" placeholder="e.g. Pret falafel wrap, Tesco greek yogurt, banana" />
+        </Suspense>
         <p className="small muted" id="grams-hint">Type what you ate, brands included. Change the grams if you had more or less, then tap Add.</p>
       </section>
 
@@ -57,24 +96,32 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
         <section className="card">
           <div className="card-head"><span className="label">Results for “{q}”</span></div>
           {error && <p className="error">{error}</p>}
-          {!error && results.length === 0 && <p className="muted">Nothing found. Try fewer words, or the brand and one word (e.g. “Alpro oat”).</p>}
-          <ul className="list food-list">
-            {results.map((f) => (
-              <li key={f.code || `${f.name}-${f.brand}`}>
-                <div>
-                  <b>{f.name}</b>{f.brand && <span className="muted"> · {f.brand}</span>}
-                  <div className="small muted">
-                    {f.kcal100} kcal per 100 g{f.protein100 != null && ` · ${f.protein100} g protein`}
-                    {f.servingG && ` · a portion is ${f.servingG} g (${Math.round((f.kcal100 * f.servingG) / 100)} kcal)`}
-                  </div>
-                </div>
-                <AddForm f={f} grams={f.servingG ?? 100} />
-              </li>
-            ))}
-          </ul>
+          {!error && results.length === 0 && <p className="muted">Not in the food database.</p>}
+          <FoodList foods={results} />
           <p className="small muted">From Open Food Facts, a free public food database. Figures are as printed on the packs people have added.</p>
+          {canAsk && guesses.length === 0 && results.length > 0 && <a className="small" href={`/food?q=${encodeURIComponent(q)}&ask=1`}>Not right? Ask Claude to estimate it</a>}
         </section>
       )}
+
+      {q && guesses.length > 0 && (
+        <section className="card">
+          <div className="card-head"><span className="label">Claude’s estimate</span></div>
+          <FoodList foods={guesses} />
+          <p className="small muted">An estimate from published figures or typical recipes. Adjust the grams if your portion was different.</p>
+        </section>
+      )}
+
+      <section className="card">
+        <details open={Boolean(q) && results.length === 0 && guesses.length === 0}>
+          <summary>Add it yourself</summary>
+          <form action={addFoodManual} className="food-manual">
+            <label className="field">What you had<input name="name" required defaultValue={q} placeholder="e.g. Gingerbread cappuccino, almond milk, large" /></label>
+            <label className="field">Calories<input name="kcal" type="number" inputMode="numeric" min="0" max="5000" required /></label>
+            <label className="field">Protein (g, optional)<input name="protein" type="number" inputMode="decimal" min="0" max="500" step="any" /></label>
+            <button type="submit">Add</button>
+          </form>
+        </details>
+      </section>
 
       <section className="card">
         <div className="card-head"><span className="label">Today</span><span className="small"><b>{total.toLocaleString("en-GB")} kcal</b>{protein ? ` · ${Math.round(protein)} g protein` : ""}</span></div>
@@ -84,7 +131,7 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
             <li key={e.id}>
               <div>
                 <b>{e.name}</b>{e.brand && <span className="muted"> · {e.brand}</span>}
-                <div className="small muted">{e.grams} g · {e.kcal} kcal{e.protein != null && ` · ${e.protein} g protein`}</div>
+                <div className="small muted">{e.portion ? "1 portion" : `${e.grams} g`} · {e.kcal} kcal{e.protein != null && ` · ${e.protein} g protein`}</div>
               </div>
               <form action={deleteFood}>
                 <input type="hidden" name="id" value={e.id} />
@@ -106,9 +153,9 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
               <li key={e.id}>
                 <div>
                   <b>{e.name}</b>{e.brand && <span className="muted"> · {e.brand}</span>}
-                  <div className="small muted">{e.kcal100} kcal per 100 g</div>
+                  <div className="small muted">{e.portion ? `${e.kcal} kcal a portion` : `${e.kcal100} kcal per 100 g`}</div>
                 </div>
-                <AddForm f={e} grams={e.grams} />
+                <AddForm f={e} grams={e.grams} portion={e.portion} />
               </li>
             ))}
           </ul>

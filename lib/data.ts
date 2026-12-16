@@ -225,9 +225,9 @@ export async function bodyweight(days = 90) {
   return rows.map((r) => ({ day: iso(r.day), kg: Number(r.kg), source: r.source as string }));
 }
 
-export type FoodEntry = { id: number; day: string; name: string; brand: string; grams: number; kcal: number; protein: number | null; kcal100: number; protein100: number | null };
+export type FoodEntry = { id: number; day: string; name: string; brand: string; grams: number; kcal: number; protein: number | null; kcal100: number; protein100: number | null; portion: boolean };
 const foodRow = (r: any): FoodEntry => ({ id: r.id, day: iso(r.day), name: r.name, brand: r.brand, grams: Number(r.grams), kcal: r.kcal,
-  protein: r.protein == null ? null : Number(r.protein), kcal100: r.kcal100, protein100: r.protein100 == null ? null : Number(r.protein100) });
+  protein: r.protein == null ? null : Number(r.protein), kcal100: r.kcal100, protein100: r.protein100 == null ? null : Number(r.protein100), portion: Boolean(r.portion) });
 
 /** What was logged on the Food page on one day. */
 export async function foodLog(day: string): Promise<FoodEntry[]> {

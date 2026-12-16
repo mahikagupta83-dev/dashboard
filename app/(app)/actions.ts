@@ -443,11 +443,27 @@ export async function addFood(f: FormData) {
   const grams = numOrNull(f, "grams");
   if (!name || kcal100 == null || kcal100 < 0 || kcal100 > 950 || !grams || grams <= 0 || grams > 5000) return;
   const protein100 = numOrNull(f, "protein100");
-  const { kcal, protein } = forGrams({ kcal100, protein100 }, grams);
+  const { kcal, protein } = f.has("portion") && grams === 100
+    ? { kcal: Math.round(kcal100), protein: protein100 }
+    : forGrams({ kcal100, protein100 }, grams);
   const day = /^\d{4}-\d{2}-\d{2}$/.test(str(f, "day")) ? str(f, "day") : todayISO();
   const s = await sql();
-  await s`insert into food_log (day, name, brand, grams, kcal, protein, kcal100, protein100)
-          values (${day}, ${name}, ${str(f, "brand").slice(0, 120)}, ${grams}, ${kcal}, ${protein}, ${Math.round(kcal100)}, ${protein100})`;
+  await s`insert into food_log (day, name, brand, grams, kcal, protein, kcal100, protein100, portion)
+          values (${day}, ${name}, ${str(f, "brand").slice(0, 120)}, ${grams}, ${kcal}, ${protein}, ${Math.round(kcal100)}, ${protein100}, ${f.has("portion")})`;
+  done("/food");
+}
+
+/** "Add it yourself": a name and calories for the portion, protein optional. */
+export async function addFoodManual(f: FormData) {
+  await guard();
+  const name = str(f, "name").slice(0, 200);
+  const kcal = numOrNull(f, "kcal");
+  if (!name || kcal == null || kcal < 0 || kcal > 5000) return;
+  const protein = numOrNull(f, "protein");
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(str(f, "day")) ? str(f, "day") : todayISO();
+  const s = await sql();
+  await s`insert into food_log (day, name, brand, grams, kcal, protein, kcal100, protein100, portion)
+          values (${day}, ${name}, '', 100, ${Math.round(kcal)}, ${protein}, ${Math.round(kcal)}, ${protein}, true)`;
   done("/food");
 }
 
