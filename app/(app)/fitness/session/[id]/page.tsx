@@ -1,17 +1,19 @@
 import { notFound } from "next/navigation";
 
+import { Stepper } from "@/components/Stepper";
 import { niceDate, weekday } from "@/lib/dates";
-import { exercises, lastTime, plan, runs, session as getSession, setsForExercise, watchWorkouts } from "@/lib/data";
-import { e1rm, nextTarget, PLAN_UPDATE, progressByDay } from "@/lib/fitness";
+import { exercises, lastTime, plan, runs, session as getSession, watchWorkouts } from "@/lib/data";
+import { nextTarget, PLAN_UPDATE } from "@/lib/fitness";
 import { cardioRow, fmtPace, fmtTime, isCardio, kmh, matchesCardio, paceSec } from "@/lib/runs";
 import { deleteSet, finishSession, logCardio, logSet } from "../../../actions";
 
-export default async function SessionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ add?: string }> }) {
+/** The gym screen: one exercise at a time, big buttons, numbers filled in from last time. */
+export default async function SessionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ add?: string; i?: string }> }) {
   const { id } = await params;
-  const { add } = await searchParams;
+  const { add, i } = await searchParams;
   const s = await getSession(Number(id));
   if (!s) notFound();
-  const [planDays, exs] = await Promise.all([plan(), exercises()]);
+  const [planDays, exs, watch, runList] = await Promise.all([plan(), exercises(), watchWorkouts(3), runs(180)]);
   const p =
     planDays.find((d) => d.title === s.title && d.focus === s.focus) ??
     planDays.find((d) => d.weekday === weekday(s.day) && d.title === s.title) ??
@@ -19,114 +21,122 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
   const names = [...new Set([...(p?.exercises ?? []), ...s.sets.map((x) => x.exercise), ...(add ? [add] : [])])];
   const muscleOf = Object.fromEntries(exs.map((e) => [e.name, e.muscle]));
   const cardio = (n: string) => isCardio(n, muscleOf[n]);
-  const [watch, runList] = await Promise.all([watchWorkouts(3), runs(180)]);
   const doneToday = watch.filter((w) => w.day === s.day);
+  const recordedFor = (n: string) => doneToday.filter((w) => matchesCardio(n, w.type));
+  const isDone = (n: string) => (cardio(n) ? recordedFor(n).length > 0 : s.sets.some((x) => x.exercise === n));
+
+  // Which exercise is on screen: the one asked for, else the first not done yet.
+  const asked = i !== undefined ? Number(i) : add ? names.indexOf(add) : -1;
+  const at = asked >= 0 && asked < names.length ? asked : Math.max(0, names.findIndex((n) => !isDone(n)));
+  const n = names[at];
+  const href = (k: number) => `/fitness/session/${s.id}?i=${k}`;
+  const nextName = names[at + 1];
+
+  const last = n ? (await lastTime([n], s.day))[n] : undefined;
+  const target = last ? nextTarget(last, Math.max(...last.map((x) => x.reps))) : null;
+  const mine = n ? s.sets.filter((x) => x.exercise === n) : [];
+  const lastSet = mine[mine.length - 1];
   const weeksIn = Math.floor((Date.parse(s.day) - Date.parse(PLAN_UPDATE.version)) / (7 * 86400000));
-  const last = await lastTime(names, s.day);
-  const bests = Object.fromEntries(
-    await Promise.all(names.map(async (n) => [n, Math.max(0, ...progressByDay(await setsForExercise(n)).filter((pt) => pt.day < s.day).map((pt) => pt.e1rm))] as const)),
-  );
 
   return (
     <>
       <header className="between" style={{ alignItems: "flex-end" }}>
         <div>
           <div className="label">{niceDate(s.day)}{s.finished ? " · finished" : ""}</div>
-          <h1>{s.title}{s.focus ? ` · ${s.focus}` : ""}</h1>
+          <h1 style={{ fontSize: "clamp(34px,5vw,56px)" }}>{s.title}</h1>
         </div>
-        <a className="btn ghost" href="/fitness">Back to Fitness</a>
+        <a className="btn ghost small" href="/fitness">Back</a>
       </header>
 
-      {names.filter(cardio).map((n) => {
-        const recorded = doneToday.filter((w) => matchesCardio(n, w.type));
-        const earlierRun = runList.find((r) => r.day < s.day) ?? null;
-        const tip = cardioRow(n, earlierRun, weeksIn, s.title);
+      {names.length > 1 && (
+        <nav className="ex-tabs" aria-label="Exercises">
+          {names.map((x, k) => (
+            <a key={x} href={href(k)} className={`pill${isDone(x) ? " done-ex" : ""}`} aria-current={k === at ? "true" : undefined}>
+              {isDone(x) ? "✓ " : ""}{x}
+            </a>
+          ))}
+        </nav>
+      )}
+
+      {n && cardio(n) && (() => {
+        const recorded = recordedFor(n);
+        const tip = cardioRow(n, runList.find((r) => r.day < s.day) ?? null, weeksIn, s.title);
         return (
-          <section key={n} className="card">
+          <section className="card">
             <div className="card-head"><h2>{n}</h2>{recorded.length > 0 && <span className="chip">Done</span>}</div>
-            {tip && <p className="small muted">Last time: {tip.last}. Aim: {tip.aim}.</p>}
             {recorded.length > 0 ? (
-              <>
-                <p className="small">From your watch, already counted. Nothing to type:</p>
-                <ul className="list">
-                  {recorded.map((w) => {
-                    const pace = paceSec(w);
-                    return (
-                      <li key={w.start} className="between small">
-                        <span>{w.type}{(w.parts ?? 1) > 1 ? ` · ${w.parts} recordings joined` : ""}</span>
-                        <span>{[w.km ? `${w.km} km` : "", fmtTime(w.seconds), pace ? fmtPace(pace) : "", kmh(w) ? `${kmh(w)} km/h` : "", w.hr ? `${w.hr} bpm` : ""].filter(Boolean).join(" · ")}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </>
+              recorded.map((w) => {
+                const pace = paceSec(w);
+                return (
+                  <div key={w.start} className="energy" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
+                    {w.km ? <div><span className="small muted">Distance</span><b>{w.km} km</b></div> : null}
+                    <div><span className="small muted">Time</span><b>{fmtTime(w.seconds)}</b></div>
+                    {pace ? <div><span className="small muted">Pace</span><b>{fmtPace(pace)}</b></div> : null}
+                    {kmh(w) ? <div><span className="small muted">Speed</span><b>{kmh(w)} km/h</b></div> : null}
+                    {w.hr ? <div><span className="small muted">Heart rate</span><b>{w.hr} bpm</b></div> : null}
+                    {w.kcal ? <div><span className="small muted">Burnt</span><b>{w.kcal} kcal</b></div> : null}
+                  </div>
+                );
+              })
             ) : (
-              <p className="small muted">If you wore your watch, this fills in by itself after the Health sync. Otherwise type it here:</p>
+              <p className="small muted">{tip ? `Aim: ${tip.aim}. ` : ""}Your watch fills this in after the Health sync. Or type it:</p>
             )}
-            <details open={recorded.length === 0}>
-              <summary>{recorded.length ? "Add another by hand" : "Log it yourself"}</summary>
-              <form action={logCardio} className="food-manual" style={{ gridTemplateColumns: "1fr 1fr 1fr auto" }}>
+            {recorded.length === 0 && (
+              <form action={logCardio} className="stack">
                 <input type="hidden" name="exercise" value={n} />
                 <input type="hidden" name="session" value={s.id} />
                 <input type="hidden" name="day" value={s.day} />
-                <label className="field">Time (min:sec)<input name="time" placeholder="38:04" pattern="\d{1,3}(:\d{1,2}){0,2}" required /></label>
-                <label className="field">Distance (km)<input name="km" type="number" inputMode="decimal" step="0.01" min="0" max="300" placeholder="optional" /></label>
-                <label className="field">Avg heart rate<input name="hr" type="number" inputMode="numeric" min="40" max="240" placeholder="optional" /></label>
-                <button type="submit">Save</button>
+                <div className="steppers">
+                  <label className="field">Time (min:sec)<input name="time" placeholder="30:00" pattern="\d{1,3}(:\d{1,2}){0,2}" required /></label>
+                  <label className="field">Distance (km, optional)<input name="km" type="number" inputMode="decimal" step="0.01" min="0" max="300" /></label>
+                </div>
+                <button type="submit" className="big-btn">Done</button>
               </form>
-            </details>
-          </section>
-        );
-      })}
-
-      {names.filter((n) => !cardio(n)).map((n) => {
-        const mine = s.sets.filter((x) => x.exercise === n);
-        const l = last[n];
-        const next = l ? nextTarget(l, Math.max(...l.map((x) => x.reps))) : null;
-        const lastSet = mine[mine.length - 1];
-        const newBest = mine.some((x) => bests[n] > 0 && e1rm(x.kg, x.reps) > bests[n]);
-        return (
-          <section key={n} className="card">
-            <div className="card-head">
-              <h2>{n}</h2>
-              {newBest && <span className="chip">New best</span>}
-            </div>
-            <p className="small muted">
-              {l ? `Last time: ${l.map((x) => `${x.kg}×${x.reps}`).join(", ")}. ${next?.note ?? ""}` : "First time logging this one."}
-            </p>
-            {mine.length > 0 && (
-              <table className="t">
-                <thead><tr><th scope="col" style={{ width: "20%" }}>Set</th><th scope="col" style={{ width: "30%" }}>kg</th><th scope="col" style={{ width: "30%" }}>Reps</th><th scope="col" style={{ width: "20%" }}><span className="sr">Remove</span></th></tr></thead>
-                <tbody>
-                  {mine.map((x) => (
-                    <tr key={x.id}>
-                      <th scope="row">{x.set_no}</th>
-                      <td>{x.kg}</td>
-                      <td>{x.reps}</td>
-                      <td>
-                        <form action={deleteSet}>
-                          <input type="hidden" name="id" value={x.id} />
-                          <input type="hidden" name="session" value={s.id} />
-                          <button className="link" type="submit" aria-label={`Remove set ${x.set_no}`}>Remove</button>
-                        </form>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             )}
-            <form className="inline" action={logSet}>
-              <input type="hidden" name="session" value={s.id} />
-              <input type="hidden" name="exercise" value={n} />
-              <label className="sr" htmlFor={`kg-${n}`}>{n} weight in kg</label>
-              <input id={`kg-${n}`} name="kg" inputMode="decimal" placeholder="kg" defaultValue={lastSet?.kg ?? next?.kg ?? ""} style={{ maxWidth: 110 }} />
-              <label className="sr" htmlFor={`reps-${n}`}>{n} reps</label>
-              <input id={`reps-${n}`} name="reps" inputMode="numeric" placeholder="reps" defaultValue={lastSet?.reps ?? l?.[0]?.reps ?? ""} style={{ maxWidth: 110 }} />
-              <button type="submit">Done set {mine.length + 1}</button>
-            </form>
           </section>
         );
-      })}
+      })()}
+
+      {n && !cardio(n) && (
+        <section className="card">
+          <div className="card-head"><h2>{n}</h2>{mine.length > 0 && <span className="chip">{mine.length} {mine.length === 1 ? "set" : "sets"} done</span>}</div>
+          <p className="small muted">
+            {last ? `Last time ${last.map((x) => `${x.kg}×${x.reps}`).join(", ")}. ${target?.note ?? ""}` : "First time: pick a weight you can do 8 to 10 good reps with."}
+          </p>
+          {mine.length > 0 && (
+            <div className="sets-done">
+              {mine.map((x) => (
+                <form key={x.id} action={deleteSet}>
+                  <input type="hidden" name="id" value={x.id} />
+                  <input type="hidden" name="session" value={s.id} />
+                  <span className="chip">{x.kg} kg × {x.reps}<button className="link" type="submit" aria-label={`Remove set ${x.set_no}`}>×</button></span>
+                </form>
+              ))}
+            </div>
+          )}
+          <form action={logSet} className="stack">
+            <input type="hidden" name="session" value={s.id} />
+            <input type="hidden" name="exercise" value={n} />
+            <div className="steppers">
+              <Stepper id="kg" name="kg" label="Weight" unit="kg" decimal step={2.5} defaultValue={lastSet?.kg ?? target?.kg ?? last?.[0]?.kg ?? ""} />
+              <Stepper id="reps" name="reps" label="Reps" unit="reps" step={1} defaultValue={lastSet?.reps ?? last?.[0]?.reps ?? 10} />
+            </div>
+            <button type="submit" className="big-btn">Done set {mine.length + 1}</button>
+          </form>
+        </section>
+      )}
+
+      {!n && <section className="card"><p>No exercises on this day. Add one below.</p></section>}
+
+      <div className="session-foot row" style={{ flexWrap: "nowrap" }}>
+        {nextName ? (
+          <a className="btn ghost big-btn" href={href(at + 1)} style={{ flex: 1, background: "var(--card)" }}>Next: {nextName}</a>
+        ) : null}
+        <form action={finishSession} style={{ flex: 1 }}>
+          <input type="hidden" name="session" value={s.id} />
+          <button type="submit" className="big-btn">Finish</button>
+        </form>
+      </div>
 
       <details className="card">
         <summary>Add another exercise</summary>
@@ -137,18 +147,7 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
           </select>
           <button className="ghost" type="submit">Add</button>
         </form>
-        <p className="small muted">Not in the list? Add it on <a href="/fitness/plan#exercises">the gym schedule page</a>.</p>
       </details>
-
-      <section className="card">
-        <form className="stack" action={finishSession}>
-          <input type="hidden" name="session" value={s.id} />
-          <label className="field">How did it feel? (optional)
-            <textarea name="notes" defaultValue={s.notes} placeholder="Energy, form, anything to remember next time" />
-          </label>
-          <button type="submit">Finish session</button>
-        </form>
-      </section>
     </>
   );
 }

@@ -299,6 +299,20 @@ export async function startSession(f: FormData) {
   redirect(`/fitness/session/${row.id}`);
 }
 
+/** "I did today's workout": finishes today's session, making one if needed, so the day counts as trained. */
+export async function markDayDone(f: FormData) {
+  await guard();
+  const s = await sql();
+  const day = todayISO();
+  const [plan] = await s`select * from plan_days where weekday = ${weekday(day)}`;
+  const title = plan?.title || "Workout";
+  const [open] = await s`select id from sessions where day = ${day} order by finished, id desc limit 1`;
+  if (open) await s`update sessions set finished = true where id = ${open.id}`;
+  else await s`insert into sessions (day, title, focus, finished) values (${day}, ${title}, ${plan?.focus ?? ""}, true)`;
+  done("/fitness");
+  if (str(f, "back")) redirect(str(f, "back").startsWith("/") ? str(f, "back") : "/fitness");
+}
+
 export async function logSet(f: FormData) {
   await guard();
   const s = await sql();
@@ -324,7 +338,7 @@ export async function deleteSet(f: FormData) {
 export async function finishSession(f: FormData) {
   await guard();
   const s = await sql();
-  await s`update sessions set finished = true, notes = ${str(f, "notes")} where id = ${Number(f.get("session"))}`;
+  await s`update sessions set finished = true, notes = coalesce(nullif(${str(f, "notes")}, ''), notes) where id = ${Number(f.get("session"))}`;
   done("/fitness");
   redirect("/fitness");
 }

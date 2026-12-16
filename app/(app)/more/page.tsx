@@ -1,11 +1,16 @@
+import { FINANCE_URL } from "@/lib/finance";
 import { NAV } from "@/lib/nav";
 
+// Everything that isn't on Today lives here.
+const SKIP = new Set(["/", "/fitness", "/food", "/habits"]);
+
 export default function More() {
+  const links = [...NAV.filter((n) => !SKIP.has(n.href)), ...(FINANCE_URL ? [{ href: FINANCE_URL, label: "Money" }] : [])];
   return (
     <>
-      <header><h1>Everything</h1></header>
+      <header><h1>Everything else</h1></header>
       <div className="grid">
-        {NAV.map((n) => (
+        {links.map((n) => (
           <a key={n.href} href={n.href} className="card s4" style={{ textDecoration: "none", color: "var(--ink)" }}>
             <span className="serif" style={{ fontSize: 20 }}>{n.label}</span>
           </a>

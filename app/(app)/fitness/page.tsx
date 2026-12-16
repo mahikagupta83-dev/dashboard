@@ -5,7 +5,7 @@ import { addDays, niceDate, todayISO, WD, weekStart, weekday } from "@/lib/dates
 import { bodyweight, exercises, healthDays, runs, watchWorkouts, lastTime, muscleTargets, plan, planNeedsSync, sessions, setsForExercise, thisWeeksSets } from "@/lib/data";
 import { isPersonalBest, nextTarget, PLAN_UPDATE, progressByDay, rollingAverage, setsPerMuscle } from "@/lib/fitness";
 import { cardioRow, fmtPace, fmtTime, isCardio, kmh, paceSec, runAdvice } from "@/lib/runs";
-import { logRun, logWeight, deleteWeight, startSession, syncPlanToCalendar } from "../actions";
+import { logRun, logWeight, deleteWeight, markDayDone, startSession, syncPlanToCalendar } from "../actions";
 
 export default async function Fitness({ searchParams }: { searchParams: Promise<{ ex?: string; metric?: string }> }) {
   if (!hasDatabase()) return <NotReady />;
@@ -45,6 +45,9 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
   const needsSync = await planNeedsSync();
   const runList = await runs(180);
   const timedRuns = runList.filter((r) => paceSec(r) != null);
+  const doneToday = watch.filter((w) => w.day === today);
+  const openToday = recent.find((s) => s.day === today && !s.finished);
+  const finishedToday = recent.some((s) => s.day === today && s.finished);
   const weeksIn = Math.floor((Date.parse(todayISO()) - Date.parse(PLAN_UPDATE.version)) / (7 * 86400000));
   const advice = runAdvice(runList, weeksIn);
   const bestRun = timedRuns.reduce<null | (typeof timedRuns)[number]>((b, r) => (!b || paceSec(r)! < paceSec(b)! ? r : b), null);
@@ -57,9 +60,6 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
         </div>
         <div className="row">
           <a className="btn ghost" href="/fitness/plan">Edit gym schedule</a>
-          <form action={startSession}>
-            <button type="submit">Start session</button>
-          </form>
         </div>
       </header>
       {needsSync && (
@@ -68,6 +68,69 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
           <form action={syncPlanToCalendar}><button type="submit">Add to Google Calendar</button></form>
         </section>
       )}
+
+      <section className="card" aria-label="Today's workout">
+        <div className="card-head">
+          <span className="label">{todayPlan ? `Today · ${todayPlan.title}${todayPlan.focus ? `, ${todayPlan.focus}` : ""}` : "Today"}</span>
+          {todayPlan && <span className="small muted">{todayPlan.time}</span>}
+        </div>
+        {todayPlan ? (
+          <div className="scroll-x">
+            <table className="t">
+              <thead><tr><th scope="col" style={{ width: "40%" }}>Exercise</th><th scope="col" style={{ width: "25%" }}>Last time</th><th scope="col" style={{ width: "35%" }}>Aim for</th></tr></thead>
+              <tbody>
+                {todayPlan.exercises.map((n) => {
+                  const cardio = cardioRow(n, runList[0] ?? null, weeksIn, todayPlan.title);
+                  if (cardio) {
+                    return (
+                      <tr key={n}>
+                        <th scope="row">{/run/i.test(n) ? <a href="#runs">{n}</a> : n}</th>
+                        <td className="muted">{cardio.last}</td>
+                        <td>{cardio.aim}</td>
+                      </tr>
+                    );
+                  }
+                  const l = last[n];
+                  const next = l ? nextTarget(l, Math.max(...l.map((x) => x.reps))) : null;
+                  return (
+                    <tr key={n}>
+                      <th scope="row"><a href={`/fitness?ex=${encodeURIComponent(n)}`}>{n}</a></th>
+                      <td className="muted">{l ? `${l.length} × ${Math.max(...l.map((x) => x.kg))} kg` : "First time"}</td>
+                      <td>{next ? next.note : "Find a weight you can do for 8 to 10 good reps"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="muted">No session planned today. Start one anyway if you feel like it.</p>
+        )}
+        {doneToday.length > 0 && (
+          <div className="stack" style={{ gap: 8 }}>
+            <div className="label">Done today</div>
+            {doneToday.map((w) => {
+              const pace = paceSec(w);
+              return (
+                <div key={w.start} className="energy" style={{ margin: 0 }}>
+                  <div><span className="small muted">{w.type.replace(" (logged here)", "")}</span><b>{w.km ? `${w.km} km` : fmtTime(w.seconds)}</b></div>
+                  {w.km ? <div><span className="small muted">Time</span><b>{fmtTime(w.seconds)}</b></div> : null}
+                  {pace ? <div><span className="small muted">Pace</span><b>{fmtPace(pace)}</b></div> : null}
+                  {w.hr ? <div><span className="small muted">Heart rate</span><b>{w.hr} bpm</b></div> : w.kcal ? <div><span className="small muted">Burnt</span><b>{w.kcal} kcal</b></div> : null}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {finishedToday ? (
+          <p className="small"><b>Marked as done.</b></p>
+        ) : todayPlan ? (
+          <div className="row" style={{ flexWrap: "nowrap" }}>
+            <form action={startSession} style={{ flex: 1 }}><button type="submit" className="big-btn">{openToday ? "Carry on" : "Start"}</button></form>
+            <form action={markDayDone} style={{ flex: 1 }}><button type="submit" className="ghost big-btn">Mark as done</button></form>
+          </div>
+        ) : null}
+      </section>
 
       <section aria-label="This week's gym schedule" className="week">
         {weekDays.map((d, i) => {
@@ -126,45 +189,6 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
           <div className="card-head"><span className="label">Sets per muscle · this week</span><a href="/fitness/plan#targets">Targets</a></div>
           <TargetBars rows={muscleRows} />
           {behind && <p className="small muted">{behind.label} is behind this week ({behind.value} of {behind.target} sets).</p>}
-        </section>
-
-        <section className="card s7">
-          <div className="card-head">
-            <span className="label">{todayPlan ? `Today · ${todayPlan.title}${todayPlan.focus ? `, ${todayPlan.focus}` : ""}` : "Today"}</span>
-            {todayPlan && <span className="small muted">{todayPlan.time}</span>}
-          </div>
-          {todayPlan ? (
-            <div className="scroll-x">
-              <table className="t">
-                <thead><tr><th scope="col" style={{ width: "40%" }}>Exercise</th><th scope="col" style={{ width: "25%" }}>Last time</th><th scope="col" style={{ width: "35%" }}>Aim for</th></tr></thead>
-                <tbody>
-                  {todayPlan.exercises.map((n) => {
-                    const cardio = cardioRow(n, runList[0] ?? null, weeksIn, todayPlan.title);
-                    if (cardio) {
-                      return (
-                        <tr key={n}>
-                          <th scope="row">{/run/i.test(n) ? <a href="#runs">{n}</a> : n}</th>
-                          <td className="muted">{cardio.last}</td>
-                          <td>{cardio.aim}</td>
-                        </tr>
-                      );
-                    }
-                    const l = last[n];
-                    const next = l ? nextTarget(l, Math.max(...l.map((x) => x.reps))) : null;
-                    return (
-                      <tr key={n}>
-                        <th scope="row"><a href={`/fitness?ex=${encodeURIComponent(n)}`}>{n}</a></th>
-                        <td className="muted">{l ? `${l.length} × ${Math.max(...l.map((x) => x.kg))} kg` : "First time"}</td>
-                        <td>{next ? next.note : "Find a weight you can do for 8 to 10 good reps"}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="muted">No session planned today. Start one anyway if you feel like it.</p>
-          )}
         </section>
 
         <section className="card s5" id="weight">

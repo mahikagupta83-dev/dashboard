@@ -33,10 +33,13 @@ export function parseWorkouts(v: unknown): WatchWorkout[] {
   for (const w of v.slice(0, 50)) {
     if (!w || typeof w !== "object") continue;
     const type = String((w as any).type ?? (w as any).name ?? "Workout").trim().slice(0, 60) || "Workout";
-    const startText = String((w as any).start ?? (w as any).date ?? "").trim();
-    if (!/^\d{4}-\d{2}-\d{2}/.test(startText) || Number.isNaN(Date.parse(startText))) continue;
-    let minutes = amount((w as any).minutes ?? (w as any).duration);
-    if (minutes !== null && minutes > 600) minutes = minutes / 60;
+    const startAt = shortcutDate((w as any).start ?? (w as any).date);
+    if (!startAt) continue;
+    const endAt = shortcutDate((w as any).end);
+    const rawDur = (w as any).minutes ?? (w as any).duration;
+    let minutes = clockMinutes(rawDur) ?? amount(rawDur);
+    if (minutes !== null && minutes > 600) minutes = minutes / 60; // seconds
+    if ((minutes === null || minutes <= 0) && endAt) minutes = (endAt.getTime() - startAt.getTime()) / 60000;
     const distText = String((w as any).km ?? (w as any).distance ?? "").toLowerCase();
     let km = amount((w as any).km ?? (w as any).distance);
     if (km !== null && (/\bm\b|metre|meter/.test(distText.replace(/km/g, "")) || km > 200)) km = km / 1000;
@@ -45,8 +48,8 @@ export function parseWorkouts(v: unknown): WatchWorkout[] {
     const kcal = amount((w as any).kcal ?? (w as any).calories ?? (w as any).energy);
     out.push({
       type,
-      start: new Date(startText).toISOString(),
-      day: startText.slice(0, 10),
+      start: startAt.toISOString(),
+      day: new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(startAt),
       minutes: minutes !== null && minutes > 0 && minutes < 1440 ? Math.round(minutes) : null,
       seconds: minutes !== null && minutes > 0 && minutes < 1440 ? Math.round(minutes * 60) : null,
       km: km !== null && km > 0 && km < 300 ? Math.round(km * 100) / 100 : null,
@@ -55,4 +58,19 @@ export function parseWorkouts(v: unknown): WatchWorkout[] {
     });
   }
   return out;
+}
+
+/** Shortcuts sends dates as ISO ("2026-12-16T20:41:00Z") or as text like "16 Dec 2026 at 20:41". */
+export function shortcutDate(v: unknown): Date | null {
+  const s = String(v ?? "").trim().replace(/\s+at\s+/i, " ");
+  if (!s) return null;
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) || d.getFullYear() < 2000 ? null : d;
+}
+
+/** "0:38:04" or "38:04" → minutes. Anything else → null. */
+function clockMinutes(v: unknown): number | null {
+  const m = String(v ?? "").trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  return Number(m[1] ?? 0) * 60 + Number(m[2]) + Number(m[3]) / 60;
 }

@@ -19,7 +19,7 @@ export const NAV = [
 export const BOTTOM = [
   { href: "/", label: "Today" },
   { href: "/fitness", label: "Fitness" },
+  { href: "/food", label: "Food" },
   { href: "/habits", label: "Habits" },
-  { href: "/boards", label: "Boards" },
   { href: "/more", label: "More" },
 ];

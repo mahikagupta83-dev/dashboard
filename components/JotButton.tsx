@@ -2,14 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { addInboxNote } from "@/app/(app)/actions";
+import { addInboxNote, logWeight, quickAddTask, startSession } from "@/app/(app)/actions";
 
 /** The round "+" button on every page: jot a note into Tangled thoughts without leaving the page. */
 const ADD = [
-  { href: "/tasks", label: "To-do or reminder" },
   { href: "/food", label: "Food" },
-  { href: "/fitness#weight", label: "Weight" },
-  { href: "/fitness", label: "Gym session" },
   { href: "/calendar", label: "Calendar event" },
   { href: "/books", label: "Book" },
   { href: "/substack-ideas", label: "Substack idea" },
@@ -26,15 +23,25 @@ function Bubble() {
   );
 }
 
+type Mode = "thought" | "todo" | "weight";
+const COPY: Record<Mode, { title: string; saved: string }> = {
+  thought: { title: "Jot it down", saved: "Saved to Tangled thoughts" },
+  todo: { title: "New to-do", saved: "Added to your to-dos" },
+  weight: { title: "Today's weight", saved: "Weight saved" },
+};
+
 export function JotButton() {
+  const [mode, setMode] = useState<Mode>("thought");
   const [open, setOpen] = useState(false);
+  const show = (m: Mode) => { setMode(m); setMenu(false); setOpen(true); };
+  const box2 = useRef<HTMLInputElement>(null);
   const [menu, setMenu] = useState(false);
   const [saved, setSaved] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    if (open) box.current?.focus();
-  }, [open]);
+    if (open) (mode === "thought" ? box.current : box2.current)?.focus();
+  }, [open, mode]);
   useEffect(() => {
     if (!saved) return;
     const t = setTimeout(() => setSaved(false), 2500);
@@ -43,17 +50,21 @@ export function JotButton() {
 
   return (
     <div className="jot">
-      {saved && <div className="saved" role="status">Saved to Tangled thoughts</div>}
+      {saved && <div className="saved" role="status">{COPY[mode].saved}</div>}
       {open && (
         <form
           action={async (f) => {
-            await addInboxNote(f);
+            if (mode === "thought") await addInboxNote(f);
+            else if (mode === "todo") await quickAddTask(f);
+            else await logWeight(f);
             setOpen(false);
             setSaved(true);
           }}
         >
-          <label className="label" htmlFor="jot-body">Jot it down</label>
-          <textarea ref={box} id="jot-body" name="body" placeholder="A thought, a to-do, something to research… (start with Research: or Idea: to file it)" required />
+          <label className="label" htmlFor="jot-body">{COPY[mode].title}</label>
+          {mode === "thought" && <textarea ref={box} id="jot-body" name="body" placeholder="A thought, something to research… (start with Research: or Idea: to file it)" required />}
+          {mode === "todo" && <input ref={box2} id="jot-body" name="title" placeholder="What needs doing?" required />}
+          {mode === "weight" && <input ref={box2} id="jot-body" name="kg" inputMode="decimal" placeholder="kg, e.g. 63" required />}
           <div className="row" style={{ justifyContent: "flex-end" }}>
             <button type="button" className="ghost small" onClick={() => setOpen(false)}>Cancel</button>
             <button type="submit" className="small">Save</button>
@@ -63,12 +74,15 @@ export function JotButton() {
       {menu && !open && <div className="add-dim" aria-hidden="true" onClick={() => setMenu(false)} />}
       {menu && !open && (
         <nav className="add-menu" aria-label="Add">
-          <button type="button" className="ghost" onClick={() => { setMenu(false); setOpen(true); }}>A thought</button>
+          <button type="button" className="ghost" onClick={() => show("todo")}>To-do</button>
+          <button type="button" className="ghost" onClick={() => show("weight")}>Weight</button>
+          <form action={startSession}><button type="submit" className="ghost">Start gym session</button></form>
+          <button type="button" className="ghost" onClick={() => show("thought")}>A thought</button>
           {ADD.map((a) => <a key={a.href + a.label} className="btn ghost" href={a.href} onClick={() => setMenu(false)}>{a.label}</a>)}
         </nav>
       )}
       {/* Desktop: the thought bubble opens the note box. Phone: + opens a menu of everything you can add. */}
-      <button type="button" className="jot-bubble" aria-expanded={open} aria-label={open ? "Close note" : "Jot down a thought"} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="jot-bubble" aria-expanded={open} aria-label={open ? "Close note" : "Jot down a thought"} onClick={() => { setMode("thought"); setOpen((o) => !o); }}>
         {open ? "×" : <Bubble />}
       </button>
       <button type="button" className="jot-plus" aria-expanded={open || menu} aria-label={open || menu ? "Close" : "Add something"}

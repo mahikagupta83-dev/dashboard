@@ -181,7 +181,7 @@ test("health sync: watch workouts are read safely", () => {
   const w = parseWorkouts([
     { type: "Traditional Strength Training", start: "2026-12-16T07:30:00Z", minutes: "52 min", kcal: "310 kcal" },
     { type: "Walking", start: "2026-12-15T18:00:00+00:00", duration: 1800, calories: 120 },
-    { type: "Bad date", start: "16 Dec 2026 at 07:30" },
+    { type: "Bad date", start: "sometime yesterday" },
     "nonsense",
   ]);
   assert.equal(w.length, 2);
@@ -266,4 +266,14 @@ test("cardio is told apart from lifting", () => {
   assert.equal(parseDuration("30"), 1800);
   assert.equal(parseDuration("1:02:30"), 3750);
   assert.equal(parseDuration("abc"), null);
+});
+
+test("workouts: Shortcuts-style dates and durations", () => {
+  const [w] = parseWorkouts([{ type: "Indoor Run", start: "16 Dec 2026 at 20:41", end: "16 Dec 2026 at 20:57", distance: "2.04 km" }]);
+  assert.equal(w.day, "2026-12-16");
+  assert.equal(w.minutes, 16);
+  assert.equal(w.km, 2.04);
+  const [x] = parseWorkouts([{ type: "Run", start: "2026-12-16T20:58:00Z", duration: "0:22:33" }]);
+  assert.equal(x.seconds, 1353);
+  assert.equal(parseWorkouts([{ type: "Run", start: "not a date" }]).length, 0);
 });
