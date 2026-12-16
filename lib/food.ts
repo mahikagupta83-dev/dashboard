@@ -1,3 +1,6 @@
+/** Daily calorie goal (the owner asked for 1,500). */
+export const CALORIE_TARGET = 1500;
+
 // Food search (Open Food Facts, a free public food database with good UK brand coverage).
 // The parsing and maths are pure functions so they can be tested; searchFoods() does the fetch.
 

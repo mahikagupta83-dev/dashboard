@@ -385,3 +385,11 @@ input,textarea,select{background:color-mix(in srgb,var(--card) 80%,var(--ground)
 }
 .add-menu { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .add-menu > * { background: color-mix(in srgb, var(--card) 85%, #fff) !important; box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--ink) 70%, transparent) !important; }
+.bar.over > span { background: #A3332B; }
+@media (max-width: 860px) {
+  .body-strip { flex-direction: column; align-items: stretch; gap: 8px; }
+  .body-strip .bs-row { display: flex; gap: 10px; align-items: center; }
+  .body-strip .bar { height: 5px; background: color-mix(in srgb, var(--card) 18%, transparent); }
+  .body-strip .bar > span { background: var(--ground); }
+  .body-strip .bar.over > span { background: #E08A7E; }
+}

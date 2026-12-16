@@ -14,6 +14,7 @@ import { listBoards, listPins, pinterestReady } from "@/lib/pinterest";
 import { latestPosts } from "@/lib/substack";
 import { addInboxNote, inboxDone, inboxToTask, toggleHabit, toggleTask } from "./actions";
 import { AddTaskForm } from "@/components/AddTaskForm";
+import { CALORIE_TARGET } from "@/lib/food";
 import { KIND_LABELS, type Kind } from "@/lib/sorting";
 
 async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
@@ -94,6 +95,7 @@ export default async function Today() {
   const todayHealth = health.find((h) => h.day === today);
   const foodKcal = foodToday.reduce((t, e) => t + e.kcal, 0);
   const foodProtein = foodToday.reduce((t, e) => t + (e.protein ?? 0), 0);
+  const kcalToday = (todayHealth?.calories ?? 0) + foodKcal;
   const trained = new Set([...recent, ...watch].filter((x) => x.day >= ws).map((x) => x.day));
   const openTasks = (tasks.data ?? []).filter((t) => !t.done);
   const dueTasks = openTasks.filter((t) => !t.due || t.due.slice(0, 10) <= today).slice(0, 8);
@@ -112,11 +114,14 @@ export default async function Today() {
   return (
     <>
       <a className="body-strip" href="/food">
-        <span><b>{(((todayHealth?.calories ?? 0) + foodKcal) || 0).toLocaleString("en-GB")}</b> kcal</span>
-        <span><b>{Math.round((todayHealth?.protein ?? 0) + foodProtein)}</b> g protein</span>
-        {lastWeight && <span><b>{lastWeight.kg}</b> kg</span>}
-        {todayHealth?.steps ? <span><b>{todayHealth.steps.toLocaleString("en-GB")}</b> steps</span> : null}
-        <span className="go">Log food</span>
+        <span className="bs-row">
+          <span><b>{kcalToday.toLocaleString("en-GB")}</b> / {CALORIE_TARGET.toLocaleString("en-GB")} kcal</span>
+          <span><b>{Math.round((todayHealth?.protein ?? 0) + foodProtein)}</b> g protein</span>
+          {lastWeight && <span><b>{lastWeight.kg}</b> kg</span>}
+          {todayHealth?.steps ? <span><b>{todayHealth.steps.toLocaleString("en-GB")}</b> steps</span> : null}
+          <span className="go">Log food</span>
+        </span>
+        <Progress value={kcalToday} max={CALORIE_TARGET} label={`Calories: ${kcalToday} of ${CALORIE_TARGET}`} />
       </a>
       <header>
         <div className="label">{niceDate(today)}</div>
@@ -191,8 +196,8 @@ export default async function Today() {
           <div className="label" style={{ marginTop: 6 }}>Body</div>
           <div className="between small"><span>Weight</span><b>{lastWeight ? `${lastWeight.kg} kg` : <a href="/fitness#weight">Log today</a>}</b></div>
           {avg && <div className="between small"><span>7-day average</span><span>{avg.avg} kg</span></div>}
-          <div className="between small"><span>Calories today</span><span>{todayHealth?.calories ? `${todayHealth.calories.toLocaleString("en-GB")} kcal` : "from Apple Health"}</span></div>
-          {foodToday.length > 0 && <div className="between small"><span>Logged on Food</span><span>{foodKcal.toLocaleString("en-GB")} kcal</span></div>}
+          <div className="between small"><span>Calories today</span><span>{kcalToday.toLocaleString("en-GB")} of {CALORIE_TARGET.toLocaleString("en-GB")} kcal</span></div>
+          <Progress value={kcalToday} max={CALORIE_TARGET} label="Calories today" />
           <a className="small" href="/food">Search and log food</a>
           {todayHealth?.protein ? <div className="between small"><span>Protein</span><span>{todayHealth.protein} g</span></div> : null}
           <a className="btn ghost small" href="/fitness/plan">Gym schedule</a>

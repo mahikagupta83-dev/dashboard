@@ -5,7 +5,8 @@ import { niceDate, todayISO } from "@/lib/dates";
 import { Suspense } from "react";
 
 import { SearchBox } from "@/components/SearchBox";
-import { searchFoods, type Food } from "@/lib/food";
+import { Progress } from "@/components/Charts";
+import { CALORIE_TARGET, searchFoods, type Food } from "@/lib/food";
 import { estimateFood, foodGuessReady } from "@/lib/foodguess";
 import { addFood, addFoodManual, deleteFood } from "../actions";
 
@@ -124,7 +125,8 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
       </section>
 
       <section className="card">
-        <div className="card-head"><span className="label">Today</span><span className="small"><b>{total.toLocaleString("en-GB")} kcal</b>{protein ? ` · ${Math.round(protein)} g protein` : ""}</span></div>
+        <div className="card-head"><span className="label">Today</span><span className="small"><b>{(total + (fromHealth ?? 0)).toLocaleString("en-GB")}</b> of {CALORIE_TARGET.toLocaleString("en-GB")} kcal{protein ? ` · ${Math.round(protein)} g protein logged here` : ""}</span></div>
+        <Progress value={total + (fromHealth ?? 0)} max={CALORIE_TARGET} label="Calories today" />
         {log.length === 0 && <p className="muted">Nothing logged here yet today.</p>}
         <ul className="list food-list">
           {log.map((e) => (
@@ -141,7 +143,7 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
           ))}
         </ul>
         {fromHealth != null && (
-          <p className="small muted">Apple Health (MyFitnessPal) says {fromHealth.toLocaleString("en-GB")} kcal today. That’s counted separately, so log each meal in one place only.</p>
+          <p className="small muted">That includes {fromHealth.toLocaleString("en-GB")} kcal from Apple Health (MyFitnessPal). Log each meal in one place only so nothing counts twice.</p>
         )}
       </section>
 
