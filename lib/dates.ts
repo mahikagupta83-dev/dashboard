@@ -51,3 +51,11 @@ export function londonMidnight(iso: string): Date {
 export function quarterOf(iso: string): 1 | 2 | 3 | 4 {
   return (Math.floor((Number(iso.slice(5, 7)) - 1) / 3) + 1) as 1 | 2 | 3 | 4;
 }
+
+/** The hour (0-23) in London right now. */
+export function londonHour(d = new Date()): number {
+  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", hourCycle: "h23" }).format(d));
+}
+
+/** The evening email goes out with the first Health sync from 9pm London time. */
+export const EVENING_EMAIL_HOUR = 21;

@@ -1,5 +1,8 @@
 import { sql } from "@/lib/db";
-import { addDays, todayISO } from "@/lib/dates";
+import { after } from "next/server";
+
+import { sendDailyBrief } from "@/lib/brief";
+import { addDays, EVENING_EMAIL_HOUR, londonHour, todayISO } from "@/lib/dates";
 import { amount, isoDay, parseWorkouts, weightKg } from "@/lib/healthsync";
 import { bearerOk, unauthorized } from "@/lib/keys";
 
@@ -51,6 +54,10 @@ export async function POST(req: Request) {
     ? await s`update food_log set sent_to_health_at = clock_timestamp()
               where sent_to_health_at is null and day >= ${addDays(today, -1)} returning name, kcal, protein, day`
     : [];
+
+  // The 9pm sync also sends the evening email (once a day), so it has the day's final numbers.
+  // The nightly cron in vercel.json is the backup if the Shortcut doesn't run.
+  if (londonHour() >= EVENING_EMAIL_HOUR) after(() => sendDailyBrief().catch(() => undefined));
 
   return Response.json({
     saved: true,

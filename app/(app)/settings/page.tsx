@@ -45,7 +45,7 @@ export default async function Settings() {
       </section>
       <section className="card">
         <h3>Evening email</h3>
-        <p className="small muted">Arrives at 7pm every day (8pm in summer time): how today went (calories, training, habits) and what’s coming tomorrow. Try it now to see how it looks.</p>
+        <p className="small muted">Arrives just after 9pm, straight after your 9pm Apple Health sync (if that doesn’t run, by 11pm): how today went (calories, training, habits) and what’s coming tomorrow. Try it now to see how it looks.</p>
         <form action={sendBriefNow}><button type="submit" disabled={!mailerConfigured()}>Send me today’s email now</button></form>
       </section>
       <List id="brief" k="brief_directions" label="Your evening email: what you want from it" value={directions} hint="Tell your chief of staff what you want each evening: tone, what to include, what to skip." />
