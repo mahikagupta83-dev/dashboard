@@ -1,7 +1,7 @@
 import { NotReady } from "@/components/NotReady";
 import { hasDatabase } from "@/lib/db";
 import { WEEKDAYS } from "@/lib/dates";
-import { exercises, muscleTargets, plan } from "@/lib/data";
+import { exercises, muscleTargets, plan, planNeedsSync } from "@/lib/data";
 import { MUSCLES } from "@/lib/fitness";
 import { addExercise, savePlanDay, setMuscleTarget, syncPlanToCalendar } from "../../actions";
 
@@ -9,6 +9,7 @@ export default async function Plan() {
   if (!hasDatabase()) return <NotReady />;
   const [days, exs, targets] = await Promise.all([plan(), exercises(), muscleTargets()]);
   const synced = days.some((d) => d.calendar_event_id);
+  const needsSync = await planNeedsSync();
   return (
     <>
       <header className="between" style={{ alignItems: "flex-end" }}>
@@ -23,6 +24,12 @@ export default async function Plan() {
           </form>
         </div>
       </header>
+      {needsSync && (
+        <section className="card soft between" style={{ flexWrap: "wrap", gap: 12 }}>
+          <p style={{ margin: 0 }}><b>Your new gym plan is in.</b> One tap puts it in Google Calendar.</p>
+          <form action={syncPlanToCalendar}><button type="submit">Add to Google Calendar</button></form>
+        </section>
+      )}
       <p className="muted">Saving a day puts it in Google Calendar as a weekly repeating event, and updates it when you change it. Leave a day's name empty to make it a rest day (its calendar event is removed).</p>
 
       <div className="grid">

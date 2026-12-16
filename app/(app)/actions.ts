@@ -391,8 +391,10 @@ export async function syncPlanToCalendar() {
   await guard();
   const s = await sql();
   const rows = await s`select * from plan_days order by weekday`;
-  for (const p of rows) await syncPlanDay(s, p);
-  done("/fitness", "/fitness/plan", "/calendar");
+  let failed = 0;
+  for (const p of rows) await syncPlanDay(s, p).catch(() => failed++);
+  if (!failed) await setSetting("plan_needs_sync", false);
+  done("/", "/fitness", "/fitness/plan", "/calendar");
 }
 
 export async function setMuscleTarget(f: FormData) {

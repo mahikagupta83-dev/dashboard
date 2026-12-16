@@ -4,7 +4,7 @@ import { NotReady } from "@/components/NotReady";
 import { getSetting, hasDatabase } from "@/lib/db";
 import { addDays, greeting, londonMidnight, niceDate, timeOf, todayISO, WD, weekStart, weekday } from "@/lib/dates";
 import { checkEmailIn } from "@/lib/emailin";
-import { bodyweight, books, foodLog, watchWorkouts, goals, habitsWithLogs, healthDays, inbox, journal, plan, sessions, streak } from "@/lib/data";
+import { bodyweight, books, foodLog, planNeedsSync, watchWorkouts, goals, habitsWithLogs, healthDays, inbox, journal, plan, sessions, streak } from "@/lib/data";
 import { rollingAverage } from "@/lib/fitness";
 import { FINANCE_URL, financeSummary, gbp } from "@/lib/finance";
 import { listBirthdays, listEvents, listTasks, searchMail, tryGoogle } from "@/lib/google";
@@ -12,7 +12,7 @@ import { nudges } from "@/lib/nudges";
 import { currentPalette } from "@/lib/palette";
 import { listBoards, listPins, pinterestReady } from "@/lib/pinterest";
 import { latestPosts } from "@/lib/substack";
-import { addInboxNote, inboxDone, inboxToTask, toggleHabit, toggleTask } from "./actions";
+import { addInboxNote, inboxDone, inboxToTask, syncPlanToCalendar, toggleHabit, toggleTask } from "./actions";
 import { AddTaskForm } from "@/components/AddTaskForm";
 import { CALORIE_TARGET } from "@/lib/food";
 import { KIND_LABELS, type Kind } from "@/lib/sorting";
@@ -95,6 +95,7 @@ export default async function Today() {
   const todayHealth = health.find((h) => h.day === today);
   const foodKcal = foodToday.reduce((t, e) => t + e.kcal, 0);
   const foodProtein = foodToday.reduce((t, e) => t + (e.protein ?? 0), 0);
+  const needsSync = await safe(() => planNeedsSync(), false);
   const kcalToday = (todayHealth?.calories ?? 0) + foodKcal;
   const trained = new Set([...recent, ...watch].filter((x) => x.day >= ws).map((x) => x.day));
   const openTasks = (tasks.data ?? []).filter((t) => !t.done);
@@ -127,6 +128,12 @@ export default async function Today() {
         <div className="label">{niceDate(today)}</div>
         <h1>{greeting()}{firstName ? `, ${firstName}` : ""}.</h1>
       </header>
+      {needsSync && (
+        <section className="card soft between" style={{ flexWrap: "wrap", gap: 12 }}>
+          <p style={{ margin: 0 }}><b>Your new gym plan is in.</b> One tap puts it in Google Calendar.</p>
+          <form action={syncPlanToCalendar}><button type="submit">Add to Google Calendar</button></form>
+        </section>
+      )}
 
       {nudgeList.length > 0 && (
         <section className="stack" aria-label="Nudges">

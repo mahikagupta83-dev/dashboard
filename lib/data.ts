@@ -1,6 +1,6 @@
 import { getSetting, setSetting, sql } from "@/lib/db";
 import { addDays, todayISO, weekStart } from "@/lib/dates";
-import { DEFAULT_SETS_PER_WEEK, MUSCLES, STARTER_EXERCISES, STARTER_PLAN } from "@/lib/fitness";
+import { DEFAULT_SETS_PER_WEEK, MUSCLES, PLAN_UPDATE, STARTER_EXERCISES, STARTER_PLAN } from "@/lib/fitness";
 
 // Reading and writing the dashboard's own data (everything that isn't Google, Pinterest or Substack).
 
@@ -143,6 +143,28 @@ async function seedFitness() {
   }
 }
 
+/** Puts in PLAN_UPDATE once. Each day's row is updated in place, so its Google Calendar event is
+ *  updated (not duplicated) the next time the plan is synced. */
+async function applyPlanUpdate() {
+  if ((await getSetting<string>("plan_version", "")) === PLAN_UPDATE.version) return;
+  const s = await sql();
+  for (const e of PLAN_UPDATE.exercises) {
+    await s`insert into exercises (name, muscle, secondary) values (${e.name}, ${e.muscle}, ${e.secondary ?? ""}) on conflict do nothing`;
+  }
+  for (const d of PLAN_UPDATE.days) {
+    await s`insert into plan_days (weekday, title, focus, minutes, exercises)
+            values (${d.weekday}, ${d.title}, ${d.focus}, ${PLAN_UPDATE.minutes}, ${s.json(d.exercises)})
+            on conflict (weekday) do update set title = excluded.title, focus = excluded.focus, minutes = excluded.minutes, exercises = excluded.exercises`;
+  }
+  await setSetting("plan_version", PLAN_UPDATE.version);
+  await setSetting("plan_needs_sync", true);
+}
+
+/** True until the new plan has been put in Google Calendar. */
+export async function planNeedsSync() {
+  return getSetting<boolean>("plan_needs_sync", false);
+}
+
 export async function exercises(): Promise<Exercise[]> {
   await seedFitness();
   const s = await sql();
@@ -151,6 +173,7 @@ export async function exercises(): Promise<Exercise[]> {
 
 export async function plan(): Promise<PlanDay[]> {
   await seedFitness();
+  await applyPlanUpdate();
   const s = await sql();
   const rows = await s`select * from plan_days order by weekday`;
   return rows.map((r) => ({ ...r, exercises: r.exercises as string[] })) as PlanDay[];

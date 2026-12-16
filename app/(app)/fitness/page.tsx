@@ -2,9 +2,9 @@ import { LineChart, TargetBars } from "@/components/Charts";
 import { NotReady } from "@/components/NotReady";
 import { hasDatabase } from "@/lib/db";
 import { addDays, niceDate, todayISO, WD, weekStart, weekday } from "@/lib/dates";
-import { bodyweight, exercises, healthDays, watchWorkouts, lastTime, muscleTargets, plan, sessions, setsForExercise, thisWeeksSets } from "@/lib/data";
+import { bodyweight, exercises, healthDays, watchWorkouts, lastTime, muscleTargets, plan, planNeedsSync, sessions, setsForExercise, thisWeeksSets } from "@/lib/data";
 import { isPersonalBest, nextTarget, progressByDay, rollingAverage, setsPerMuscle } from "@/lib/fitness";
-import { logWeight, deleteWeight, startSession } from "../actions";
+import { logWeight, deleteWeight, startSession, syncPlanToCalendar } from "../actions";
 
 export default async function Fitness({ searchParams }: { searchParams: Promise<{ ex?: string; metric?: string }> }) {
   if (!hasDatabase()) return <NotReady />;
@@ -38,6 +38,7 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
   const h = health[health.length - 1];
   const quickPicks = [...new Set([...(todayPlan?.exercises ?? []), ...loggedNames, "Back squat", "Hip thrust", "Bench press", "Lat pulldown"])].slice(0, 8);
 
+  const needsSync = await planNeedsSync();
   return (
     <>
       <header className="between" style={{ alignItems: "flex-end" }}>
@@ -52,6 +53,12 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
           </form>
         </div>
       </header>
+      {needsSync && (
+        <section className="card soft between" style={{ flexWrap: "wrap", gap: 12 }}>
+          <p style={{ margin: 0 }}><b>Your new gym plan is in.</b> One tap puts it in Google Calendar.</p>
+          <form action={syncPlanToCalendar}><button type="submit">Add to Google Calendar</button></form>
+        </section>
+      )}
 
       <section aria-label="This week's gym schedule" className="week">
         {weekDays.map((d, i) => {

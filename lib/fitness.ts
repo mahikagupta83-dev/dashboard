@@ -37,6 +37,34 @@ export const STARTER_PLAN: { weekday: number; title: string; focus: string; time
   { weekday: 4, title: "Upper", focus: "Pull", time: "18:00", exercises: ["Lat pulldown", "Seated cable row", "Assisted pull-up", "Bicep curl", "Plank"] },
 ];
 
+/** The weekly plan the owner emailed in on 16 Dec 2026 (one session a day, max 45 minutes).
+ *  Put in once, replacing the old plan; times already set for a day are kept. */
+export const PLAN_UPDATE = {
+  version: "2026-12-16",
+  exercises: [
+    { name: "Dumbbell bench press", muscle: "Chest", secondary: "Triceps" },
+    { name: "Cable fly", muscle: "Chest" },
+    { name: "Face pull", muscle: "Shoulders", secondary: "Back" },
+    { name: "Single-arm dumbbell row", muscle: "Back", secondary: "Biceps" },
+    { name: "Hammer curl", muscle: "Biceps" },
+    { name: "Goblet squat", muscle: "Quads", secondary: "Glutes" },
+    { name: "Core circuit", muscle: "Core" },
+    { name: "Stairmaster", muscle: "Cardio" },
+    { name: "Run", muscle: "Cardio" },
+    { name: "Spin", muscle: "Cardio" },
+  ],
+  days: [
+    { weekday: 0, title: "Push", focus: "AM flat run 25-30 min", exercises: ["Run", "Dumbbell bench press", "Shoulder press", "Incline dumbbell press", "Lateral raise", "Cable fly", "Tricep pushdown"] },
+    { weekday: 1, title: "Stairmaster intervals", focus: "30 min + 10 min core", exercises: ["Stairmaster", "Core circuit"] },
+    { weekday: 2, title: "Indoor 5k", focus: "Easy pace, 30-35 min", exercises: ["Run"] },
+    { weekday: 3, title: "Pull", focus: "Spin if there's an off-peak slot", exercises: ["Lat pulldown", "Face pull", "Seated cable row", "Single-arm dumbbell row", "Bicep curl", "Hammer curl", "Spin"] },
+    { weekday: 4, title: "Lower body", focus: "Quads, hamstrings, glutes, calves", exercises: ["Leg press", "Lying leg curl", "Romanian deadlift", "Standing calf raise", "Bulgarian split squat", "Hip thrust", "Leg extension"] },
+    { weekday: 5, title: "Shoulders, arms and abs", focus: "", exercises: ["Lateral raise", "Bicep curl", "Tricep pushdown", "Core circuit"] },
+    { weekday: 6, title: "Stairmaster", focus: "30 min steady, or a walk", exercises: ["Stairmaster"] },
+  ],
+  minutes: 45,
+};
+
 export const DEFAULT_SETS_PER_WEEK = 10;
 
 /** Estimated one-rep max (Epley). Used to compare sets with different reps fairly. */
