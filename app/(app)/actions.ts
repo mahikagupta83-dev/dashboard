@@ -293,7 +293,9 @@ export async function startSession(f: FormData) {
   const [plan] = await s`select * from plan_days where weekday = ${wd}`;
   const title = str(f, "title") || plan?.title || "Workout";
   const focus = str(f, "focus") || plan?.focus || "";
-  const [row] = await s`insert into sessions (day, title, focus) values (${day}, ${title}, ${focus}) returning id`;
+  // Tapping Start twice (or on two devices) carries on today's open session instead of making a second one.
+  const [open] = await s`select id from sessions where day = ${day} and title = ${title} and not finished order by id desc limit 1`;
+  const [row] = open ? [open] : await s`insert into sessions (day, title, focus) values (${day}, ${title}, ${focus}) returning id`;
   redirect(`/fitness/session/${row.id}`);
 }
 

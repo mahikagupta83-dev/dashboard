@@ -121,8 +121,8 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
               <label className="sr" htmlFor={`kg-${n}`}>{n} weight in kg</label>
               <input id={`kg-${n}`} name="kg" inputMode="decimal" placeholder="kg" defaultValue={lastSet?.kg ?? next?.kg ?? ""} style={{ maxWidth: 110 }} />
               <label className="sr" htmlFor={`reps-${n}`}>{n} reps</label>
-              <input id={`reps-${n}`} name="reps" inputMode="numeric" placeholder="reps" defaultValue={lastSet?.reps ?? ""} style={{ maxWidth: 110 }} />
-              <button type="submit">Log set {mine.length + 1}</button>
+              <input id={`reps-${n}`} name="reps" inputMode="numeric" placeholder="reps" defaultValue={lastSet?.reps ?? l?.[0]?.reps ?? ""} style={{ maxWidth: 110 }} />
+              <button type="submit">Done set {mine.length + 1}</button>
             </form>
           </section>
         );

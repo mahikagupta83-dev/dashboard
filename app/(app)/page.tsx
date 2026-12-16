@@ -217,7 +217,7 @@ export default async function Today() {
           <div className="between small"><span>Burnt moving</span><span>{burnt ? `${burnt.toLocaleString("en-GB")} kcal` : "from Apple Health"}</span></div>
           <div className="between small"><span>{goal - kcalToday >= 0 ? "Left today" : "Over today"}</span><b>{Math.abs(goal - kcalToday).toLocaleString("en-GB")} kcal</b></div>
           <a className="small" href="/food">Search and log food</a>
-          {todayHealth?.protein ? <div className="between small"><span>Protein</span><span>{todayHealth.protein} g</span></div> : null}
+          {energy?.protein ? <div className="between small"><span>Protein</span><span>{energy.protein} g</span></div> : null}
           <a className="btn ghost small" href="/fitness/plan">Gym schedule</a>
         </section>
 

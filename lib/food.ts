@@ -141,5 +141,6 @@ export function energyBudget(o: {
   const eaten = (o.healthEaten ?? 0) + siteEaten;
   const burnt = Math.max(0, o.active ?? 0);
   const goal = (o.base ?? CALORIE_TARGET) + burnt;
-  return { eaten, siteEaten, healthEaten: o.healthEaten ?? 0, burnt, goal, left: goal - eaten, net: eaten - burnt };
+  const siteProtein = counted.reduce((t, f) => t + (f.protein ?? 0), 0);
+  return { eaten, siteEaten, siteProtein, healthEaten: o.healthEaten ?? 0, burnt, goal, left: goal - eaten, net: eaten - burnt };
 }

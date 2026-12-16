@@ -308,9 +308,11 @@ export async function healthDays(days = 14) {
 export async function dayEnergy(day: string) {
   const [health, foods] = await Promise.all([healthDays(3), foodLog(day)]);
   const h = health.find((x) => x.day === day);
+  const budget = energyBudget({ healthEaten: h?.calories ?? null, healthReadAt: h?.updated_at ?? null, foods, active: h?.active_kcal ?? null });
   return {
-    ...energyBudget({ healthEaten: h?.calories ?? null, healthReadAt: h?.updated_at ?? null, foods, active: h?.active_kcal ?? null }),
-    protein: Math.round((h?.protein ?? 0) + foods.reduce((t, f) => t + (f.protein ?? 0), 0)),
+    ...budget,
+    // Same rule as calories: food already counted in Health's figure isn't added twice.
+    protein: Math.round((h?.protein ?? 0) + budget.siteProtein),
     steps: h?.steps ?? null,
   };
 }

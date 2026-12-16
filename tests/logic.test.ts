@@ -207,7 +207,7 @@ test("calories: the goal grows with what you burn, and food sent to Health isn't
       { kcal: 100, protein: 5, sentToHealthAt: "2026-12-16T12:00:01.000Z" },   // sent after Health was read: counts
     ],
   });
-  assert.deepEqual(b, { eaten: 1190, siteEaten: 290, healthEaten: 900, burnt: 400, goal: 1900, left: 710, net: 790 });
+  assert.deepEqual(b, { eaten: 1190, siteEaten: 290, siteProtein: 8, healthEaten: 900, burnt: 400, goal: 1900, left: 710, net: 790 });
   assert.equal(energyBudget({ healthEaten: null, healthReadAt: null, foods: [], active: null }).goal, 1500);
 });
 
