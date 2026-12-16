@@ -12,7 +12,7 @@ import { nudges } from "@/lib/nudges";
 import { currentPalette } from "@/lib/palette";
 import { listBoards, listPins, pinterestReady } from "@/lib/pinterest";
 import { latestPosts } from "@/lib/substack";
-import { addInboxNote, inboxDone, inboxToTask, syncPlanToCalendar, toggleHabit, toggleTask } from "./actions";
+import { addInboxNote, inboxDone, inboxToTask, logWeight, syncPlanToCalendar, toggleHabit, toggleTask } from "./actions";
 import { AddTaskForm } from "@/components/AddTaskForm";
 import { CALORIE_TARGET } from "@/lib/food";
 import { KIND_LABELS, type Kind } from "@/lib/sorting";
@@ -205,7 +205,12 @@ export default async function Today() {
           </div>
 
           <div className="label" style={{ marginTop: 6 }}>Body</div>
-          <div className="between small"><span>Weight</span><b>{lastWeight ? `${lastWeight.kg} kg` : <a href="/fitness#weight">Log today</a>}</b></div>
+          <div className="between small"><span>Weight{lastWeight && lastWeight.day !== today ? `, ${niceDate(lastWeight.day, { day: "numeric", month: "short" })}` : ""}</span><b>{lastWeight ? `${lastWeight.kg} kg` : "not logged"}</b></div>
+          <form className="inline" action={logWeight}>
+            <label className="sr" htmlFor="kg-today">Today's weight in kg</label>
+            <input id="kg-today" name="kg" inputMode="decimal" placeholder="Today's weight (kg)" />
+            <button type="submit" className="dark">Save</button>
+          </form>
           {avg && <div className="between small"><span>7-day average</span><span>{avg.avg} kg</span></div>}
           <div className="between small"><span>Eaten</span><span>{kcalToday.toLocaleString("en-GB")} of {goal.toLocaleString("en-GB")} kcal</span></div>
           <Progress value={kcalToday} max={goal} label="Calories eaten today" />

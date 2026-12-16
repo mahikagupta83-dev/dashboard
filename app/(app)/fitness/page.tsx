@@ -2,9 +2,10 @@ import { LineChart, TargetBars } from "@/components/Charts";
 import { NotReady } from "@/components/NotReady";
 import { hasDatabase } from "@/lib/db";
 import { addDays, niceDate, todayISO, WD, weekStart, weekday } from "@/lib/dates";
-import { bodyweight, exercises, healthDays, watchWorkouts, lastTime, muscleTargets, plan, planNeedsSync, sessions, setsForExercise, thisWeeksSets } from "@/lib/data";
-import { isPersonalBest, nextTarget, progressByDay, rollingAverage, setsPerMuscle } from "@/lib/fitness";
-import { logWeight, deleteWeight, startSession, syncPlanToCalendar } from "../actions";
+import { bodyweight, exercises, healthDays, runs, watchWorkouts, lastTime, muscleTargets, plan, planNeedsSync, sessions, setsForExercise, thisWeeksSets } from "@/lib/data";
+import { isPersonalBest, nextTarget, PLAN_UPDATE, progressByDay, rollingAverage, setsPerMuscle } from "@/lib/fitness";
+import { cardioRow, fmtPace, fmtTime, kmh, paceSec, runAdvice } from "@/lib/runs";
+import { logRun, logWeight, deleteWeight, startSession, syncPlanToCalendar } from "../actions";
 
 export default async function Fitness({ searchParams }: { searchParams: Promise<{ ex?: string; metric?: string }> }) {
   if (!hasDatabase()) return <NotReady />;
@@ -39,6 +40,11 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
   const quickPicks = [...new Set([...(todayPlan?.exercises ?? []), ...loggedNames, "Back squat", "Hip thrust", "Bench press", "Lat pulldown"])].slice(0, 8);
 
   const needsSync = await planNeedsSync();
+  const runList = await runs(180);
+  const timedRuns = runList.filter((r) => paceSec(r) != null);
+  const weeksIn = Math.floor((Date.parse(todayISO()) - Date.parse(PLAN_UPDATE.version)) / (7 * 86400000));
+  const advice = runAdvice(runList, weeksIn);
+  const bestRun = timedRuns.reduce<null | (typeof timedRuns)[number]>((b, r) => (!b || paceSec(r)! < paceSec(b)! ? r : b), null);
   return (
     <>
       <header className="between" style={{ alignItems: "flex-end" }}>
@@ -130,6 +136,16 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
                 <thead><tr><th scope="col" style={{ width: "40%" }}>Exercise</th><th scope="col" style={{ width: "25%" }}>Last time</th><th scope="col" style={{ width: "35%" }}>Aim for</th></tr></thead>
                 <tbody>
                   {todayPlan.exercises.map((n) => {
+                    const cardio = cardioRow(n, runList[0] ?? null, weeksIn, todayPlan.title);
+                    if (cardio) {
+                      return (
+                        <tr key={n}>
+                          <th scope="row">{/run/i.test(n) ? <a href="#runs">{n}</a> : n}</th>
+                          <td className="muted">{cardio.last}</td>
+                          <td>{cardio.aim}</td>
+                        </tr>
+                      );
+                    }
                     const l = last[n];
                     const next = l ? nextTarget(l, Math.max(...l.map((x) => x.reps))) : null;
                     return (
@@ -186,8 +202,9 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
           )}
           {h && (
             <p className="small muted">
-              From Apple Health, {niceDate(h.day, { weekday: "short", day: "numeric", month: "short" })}:
-              {h.calories != null && ` ${h.calories} kcal eaten`}{h.protein != null && ` · ${h.protein} g protein`}{h.steps != null && ` · ${h.steps.toLocaleString("en-GB")} steps`}
+              From Apple Health, {niceDate(h.day, { weekday: "short", day: "numeric", month: "short" })}:{" "}
+              {[h.calories != null && `${h.calories} kcal eaten`, h.protein != null && `${h.protein} g protein`, h.steps != null && `${h.steps.toLocaleString("en-GB")} steps`,
+                h.active_kcal != null && `${h.active_kcal} kcal burnt moving`].filter(Boolean).join(" · ") || "it checked in, but sent no numbers yet"}
             </p>
           )}
         </section>
@@ -208,6 +225,44 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
           )}
         </section>
       </div>
+      <section className="card" id="runs">
+        <div className="card-head"><span className="label">Runs · pace and speed</span>{bestRun && <span className="small">Best pace {fmtPace(paceSec(bestRun))}</span>}</div>
+        {timedRuns.length > 1 && (
+          <LineChart
+            points={[...timedRuns].reverse().map((r) => ({ label: niceDate(r.day, { day: "numeric", month: "short" }), value: kmh(r)! }))}
+            unit=" km/h" height={180} ariaLabel="Running speed over time (higher is faster)" />
+        )}
+        <ul className="list" style={{ marginTop: 6 }}>
+          {advice.map((a) => <li key={a} className="small">{a}</li>)}
+        </ul>
+        {runList.length > 0 && (
+          <div style={{ overflowX: "auto" }}><table className="t" style={{ marginTop: 10 }}>
+            <thead><tr><th>Day</th><th>Distance</th><th>Time</th><th>Pace</th><th>Speed</th><th>Heart</th></tr></thead>
+            <tbody>
+              {runList.slice(0, 12).map((r) => (
+                <tr key={r.start}>
+                  <td>{niceDate(r.day, { day: "numeric", month: "short" })}</td>
+                  <td>{r.km ? `${r.km} km` : "–"}</td>
+                  <td>{fmtTime(r.seconds)}</td>
+                  <td>{fmtPace(paceSec(r))}</td>
+                  <td>{kmh(r) ? `${kmh(r)} km/h` : "–"}</td>
+                  <td>{r.hr ? `${r.hr} bpm` : "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        )}
+        <details style={{ marginTop: 10 }}>
+          <summary>Log a run yourself</summary>
+          <form action={logRun} className="food-manual" style={{ gridTemplateColumns: "1fr 1fr 1fr 1fr auto" }}>
+            <label className="field">Day<input name="day" type="date" defaultValue={todayISO()} /></label>
+            <label className="field">Distance (km)<input name="km" type="number" inputMode="decimal" step="0.01" min="0.1" max="100" required /></label>
+            <label className="field">Time (min:sec)<input name="time" placeholder="38:04" pattern="\d{1,3}(:\d{1,2})?" required /></label>
+            <label className="field">Avg heart rate<input name="hr" type="number" inputMode="numeric" min="40" max="240" /></label>
+            <button type="submit">Add run</button>
+          </form>
+        </details>
+      </section>
       <section className="card">
         <div className="card-head"><span className="label">From your watch · last 2 weeks</span></div>
         {watch.length === 0 ? (
@@ -217,7 +272,7 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
             {watch.map((w) => (
               <li key={`${w.start}-${w.type}`} className="between">
                 <span><b>{w.type}</b> <span className="small muted">{niceDate(w.day, { weekday: "short", day: "numeric", month: "short" })}</span></span>
-                <span className="small">{[w.minutes ? `${w.minutes} min` : "", w.kcal ? `${w.kcal} kcal` : ""].filter(Boolean).join(" · ")}</span>
+                <span className="small">{[w.km ? `${w.km} km` : "", w.minutes ? `${w.minutes} min` : "", w.kcal ? `${w.kcal} kcal` : "", (w.parts ?? 1) > 1 ? `${w.parts} recordings joined` : ""].filter(Boolean).join(" · ")}</span>
               </li>
             ))}
           </ul>

@@ -12,7 +12,7 @@ import { bearerOk, unauthorized } from "@/lib/keys";
 //          for the Shortcut to save into Apple Health. They're marked as sent.
 // Optional: "active": 420 (Active Energy today, so the calorie goal grows when you move),
 //           "want_foods": true (get back food logged on the site, to save into Health),
-//           "workouts": [{"type": "Traditional Strength Training", "start": "2026-12-16T07:30:00Z", "minutes": 52, "kcal": 310}]
+//           "workouts": [{"type": "Traditional Strength Training", "start": "2026-12-16T07:30:00Z", "minutes": 52, "kcal": 310, "km": 5.2, "hr": 150}]
 export async function POST(req: Request) {
   if (!bearerOk(req, "INGEST_KEY")) return unauthorized();
   const b = await req.json().catch(() => null);
@@ -23,10 +23,11 @@ export async function POST(req: Request) {
   const kg = weightKg(b.weight);
   if (kg !== null) {
     const day = isoDay(b.weight_date, today);
-    // A weight typed on the website that hasn't reached Apple Health yet wins over Health's value.
+    // A weight typed on the website always wins for its day. Health's "latest weight" can be an older
+    // sample, and must never overwrite what you typed here (that's how 63 became 60 on 16 Dec).
     await s`insert into bodyweight (day, kg, source, sent_to_health) values (${day}, ${kg}, 'health', true)
             on conflict (day) do update set kg = excluded.kg, source = 'health', sent_to_health = true, updated_at = now()
-            where bodyweight.source = 'health' or bodyweight.sent_to_health`;
+            where bodyweight.source = 'health'`;
   }
 
   const n = (v: unknown) => {
@@ -43,8 +44,10 @@ export async function POST(req: Request) {
 
   const workouts = parseWorkouts(b.workouts);
   for (const w of workouts) {
-    await s`insert into watch_workouts (start, type, day, minutes, kcal) values (${w.start}, ${w.type}, ${w.day}, ${w.minutes}, ${w.kcal})
-            on conflict (start, type) do update set minutes = excluded.minutes, kcal = excluded.kcal`;
+    await s`insert into watch_workouts (start, type, day, minutes, seconds, kcal, km, hr)
+            values (${w.start}, ${w.type}, ${w.day}, ${w.minutes}, ${w.seconds}, ${w.kcal}, ${w.km}, ${w.hr})
+            on conflict (start, type) do update set minutes = excluded.minutes, seconds = excluded.seconds, kcal = excluded.kcal,
+              km = coalesce(excluded.km, watch_workouts.km), hr = coalesce(excluded.hr, watch_workouts.hr)`;
   }
 
   const rows = await s`update bodyweight set sent_to_health = true where not sent_to_health and source = 'site' returning day, kg`;

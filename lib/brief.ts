@@ -108,6 +108,8 @@ export async function sendDailyBrief(force = false) {
   const s = await sql();
   const today = todayISO();
   if (!force) {
+    // Not until the owner has written what she wants in it (Settings → Your evening email).
+    if (!(await getSetting<string>("brief_directions", "")).trim()) return "waiting for directions";
     const [row] = await s`select 1 from sent_emails where day = ${today}`;
     if (row) return "already sent today";
   }

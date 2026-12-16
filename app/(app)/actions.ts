@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { auth, isAllowed, signOut } from "@/auth";
 import { guessKind, KINDS, taggedKind } from "@/lib/sorting";
-import { addSubstackIdea, SUBSTACK_STATUSES } from "@/lib/data";
+import { addManualRun, addSubstackIdea, SUBSTACK_STATUSES } from "@/lib/data";
 import { setSetting, sql } from "@/lib/db";
 import { boardUrl } from "@/lib/pinterest";
 import { addDays, todayISO, weekday } from "@/lib/dates";
@@ -496,4 +496,17 @@ export async function deleteFood(f: FormData) {
   const s = await sql();
   await s`delete from food_log where id = ${Number(f.get("id"))}`;
   done("/food");
+}
+
+// ------------------------------------------------------------------ runs
+export async function logRun(f: FormData) {
+  await guard();
+  const km = numOrNull(f, "km");
+  const [m, sec] = str(f, "time").split(":").map((x) => Number(x));
+  const seconds = Math.round((m || 0) * 60 + (sec || 0));
+  if (!km || km <= 0 || km > 100 || !seconds || seconds > 86400) return;
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(str(f, "day")) ? str(f, "day") : todayISO();
+  const hr = numOrNull(f, "hr");
+  await addManualRun(day, km, seconds, hr && hr > 30 && hr < 250 ? Math.round(hr) : null);
+  done("/fitness");
 }

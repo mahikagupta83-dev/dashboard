@@ -75,6 +75,9 @@ alter table food_log add column if not exists sent_to_health_at timestamptz;
 
 create table if not exists watch_workouts (start timestamptz not null, type text not null, day date not null,
   minutes int, kcal int, primary key (start, type));
+alter table watch_workouts add column if not exists seconds int;
+alter table watch_workouts add column if not exists km numeric;
+alter table watch_workouts add column if not exists hr int;
 
 create table if not exists sent_emails (day date primary key, sent_at timestamptz default now());
 `;

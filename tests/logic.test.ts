@@ -8,6 +8,7 @@ import { readableAccent } from "../lib/theme.ts";
 import { alreadyOpen, findCopies } from "../lib/taskcopies.ts";
 import { energyBudget, forGrams, parseEstimate, parseProduct, parseSearch, shorterQueries } from "../lib/food.ts";
 import { parseWorkouts } from "../lib/healthsync.ts";
+import { cardioRow, fmtPace, joinBackToBack, kmh, paceSec, runAdvice } from "../lib/runs.ts";
 
 test("estimated one-rep max", () => {
   assert.equal(e1rm(100, 1), 100);
@@ -184,7 +185,7 @@ test("health sync: watch workouts are read safely", () => {
     "nonsense",
   ]);
   assert.equal(w.length, 2);
-  assert.deepEqual(w[0], { type: "Traditional Strength Training", start: "2026-12-16T07:30:00.000Z", day: "2026-12-16", minutes: 52, kcal: 310 });
+  assert.deepEqual(w[0], { type: "Traditional Strength Training", start: "2026-12-16T07:30:00.000Z", day: "2026-12-16", minutes: 52, seconds: 3120, km: null, hr: null, kcal: 310 });
   assert.equal(w[1].minutes, 30);
   assert.deepEqual(parseWorkouts("not a list"), []);
 });
@@ -213,4 +214,44 @@ test("calories: the goal grows with what you burn, and food sent to Health isn't
 test("evening email: London hour follows summer time", () => {
   assert.equal(londonHour(new Date("2026-12-16T21:05:00Z")), 21); // winter: London = UTC
   assert.equal(londonHour(new Date("2026-07-16T20:05:00Z")), 21); // summer: London = UTC+1
+});
+
+test("runs: a run stopped and restarted on the watch counts as one, with pace and speed", () => {
+  const two = [
+    { start: "2026-12-16T20:58:00Z", day: "2026-12-16", type: "Indoor Run", seconds: 22 * 60 + 33, km: 3.2, kcal: 180, hr: 183 },
+    { start: "2026-12-16T20:41:00Z", day: "2026-12-16", type: "Indoor Run", seconds: 15 * 60 + 31, km: 2.04, kcal: 122, hr: 178 },
+    { start: "2026-12-15T07:00:00Z", day: "2026-12-15", type: "Outdoor Run", seconds: 1800, km: 4, kcal: 250, hr: 160 },
+  ];
+  const joined = joinBackToBack(two);
+  assert.equal(joined.length, 2);
+  const r = joined[0];
+  assert.equal(r.parts, 2);
+  assert.equal(r.km, 5.24);
+  assert.equal(r.seconds, 38 * 60 + 4);
+  assert.equal(r.kcal, 302);
+  assert.equal(r.hr, 181);
+  assert.equal(fmtPace(paceSec(r)), "7:16 /km");
+  assert.equal(kmh(r), 8.3);
+  assert.match(runAdvice(joined, 0)[0], /easy/);
+});
+
+test("health sync: run distance in km, metres or miles", () => {
+  const [a, b, c] = parseWorkouts([
+    { type: "Indoor Run", start: "2026-12-16T20:41:00Z", minutes: 15.5, km: "2.04 km", hr: "178 bpm" },
+    { type: "Run", start: "2026-12-16T21:41:00Z", minutes: 10, distance: "1500 m" },
+    { type: "Run", start: "2026-12-16T22:41:00Z", minutes: 10, distance: "1 mi" },
+  ]);
+  assert.equal(a.km, 2.04); assert.equal(a.hr, 178); assert.equal(a.seconds, 930);
+  assert.equal(b.km, 1.5);
+  assert.equal(c.km, 1.61);
+});
+
+test("gym plan: runs and cardio get run advice, not weights advice", () => {
+  const run = { start: "2026-12-16T20:41:00Z", day: "2026-12-16", type: "Indoor Run", seconds: 2284, km: 5.24, kcal: 302, hr: 181 };
+  const r = cardioRow("Run", run, 0, "Indoor 5k")!;
+  assert.equal(r.last, "5.24 km · 38:04 · 7:16 /km");
+  assert.match(r.aim, /^5 km easy: around 7:31 \/km/);
+  assert.match(cardioRow("Run", null, 0, "Push")!.aim, /25-30 min/);
+  assert.match(cardioRow("Stairmaster", null, 0, "Stairmaster intervals")!.aim, /8 ×/);
+  assert.equal(cardioRow("Leg press", null, 0), null);
 });

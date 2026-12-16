@@ -1,6 +1,7 @@
 import { getSetting, setSetting, sql } from "@/lib/db";
 import { addDays, todayISO, weekStart } from "@/lib/dates";
 import { energyBudget } from "@/lib/food";
+import { isRun, joinBackToBack } from "@/lib/runs";
 import { DEFAULT_SETS_PER_WEEK, MUSCLES, PLAN_UPDATE, STARTER_EXERCISES, STARTER_PLAN } from "@/lib/fitness";
 
 // Reading and writing the dashboard's own data (everything that isn't Google, Pinterest or Substack).
@@ -270,7 +271,26 @@ export async function recentFoods(limit = 8): Promise<FoodEntry[]> {
 export async function watchWorkouts(days = 14) {
   const s = await sql();
   const rows = await s`select * from watch_workouts where day > ${addDays(todayISO(), -days)} order by start desc`;
-  return rows.map((r) => ({ type: r.type as string, day: iso(r.day), start: new Date(r.start).toISOString(), minutes: r.minutes as number | null, kcal: r.kcal as number | null }));
+  const list = rows.map((r) => ({
+    type: r.type as string, day: iso(r.day), start: new Date(r.start).toISOString(),
+    seconds: r.seconds ?? (r.minutes != null ? r.minutes * 60 : null), km: r.km == null ? null : Number(r.km),
+    kcal: r.kcal as number | null, hr: r.hr as number | null,
+  }));
+  // A run stopped and restarted on the watch shows as one session.
+  return joinBackToBack(list).map((w) => ({ ...w, minutes: w.seconds == null ? null : Math.round(w.seconds / 60) }));
+}
+
+/** Runs (watch or logged here) for the last `days`, back-to-back recordings joined, newest first. */
+export async function runs(days = 180) {
+  return (await watchWorkouts(days)).filter((w) => isRun(w.type));
+}
+
+/** A run typed in by hand (e.g. the watch wasn't on). */
+export async function addManualRun(day: string, km: number, seconds: number, hr: number | null) {
+  const s = await sql();
+  await s`insert into watch_workouts (start, type, day, minutes, seconds, km, hr)
+          values (${`${day}T12:00:00Z`}, 'Run (logged here)', ${day}, ${Math.round(seconds / 60)}, ${seconds}, ${km}, ${hr})
+          on conflict (start, type) do update set seconds = excluded.seconds, minutes = excluded.minutes, km = excluded.km, hr = excluded.hr`;
 }
 
 export async function healthDays(days = 14) {
