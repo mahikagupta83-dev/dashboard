@@ -101,13 +101,35 @@ export async function reviewGoal(f: FormData) {
 }
 
 // ---------------------------------------------------------------- books
-export async function addBook(f: FormData) {
+export async function addBook(f: FormData): Promise<"added" | "exists" | undefined> {
   await guard();
-  const title = str(f, "title");
+  const title = str(f, "title").slice(0, 300);
   if (!title) return;
+  const author = str(f, "author").slice(0, 200);
+  const cover = str(f, "cover");
   const s = await sql();
+  const [have] = await s`select id from books where lower(title) = lower(${title}) and lower(author) = lower(${author})`;
+  if (have) return "exists";
   await s`insert into books (title, author, cover_url, pages, status)
-          values (${title}, ${str(f, "author")}, ${str(f, "cover") || null}, ${numOrNull(f, "pages")}, ${str(f, "status") || "reading"})`;
+          values (${title}, ${author}, ${cover.startsWith("https://covers.openlibrary.org/") ? cover : null}, ${numOrNull(f, "pages")}, ${str(f, "status") === "want" ? "want" : "reading"})`;
+  done("/books");
+  return "added";
+}
+
+export async function deleteBook(f: FormData) {
+  await guard();
+  const s = await sql();
+  await s`delete from books where id = ${Number(f.get("id"))}`;
+  done("/books");
+}
+
+/** A cover photo taken or picked on the phone, already shrunk to a small JPEG. */
+export async function setBookCover(f: FormData) {
+  await guard();
+  const cover = str(f, "cover");
+  if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(cover) || cover.length > 400_000) return;
+  const s = await sql();
+  await s`update books set cover_url = ${cover} where id = ${Number(f.get("id"))}`;
   done("/books");
 }
 
@@ -120,7 +142,7 @@ export async function updateBook(f: FormData) {
   if (page !== null) await s`update books set current_page = ${page} where id = ${id}`;
   if (status) await s`update books set status = ${status}, finished_on = ${status === "finished" ? todayISO() : null} where id = ${id}`;
   const rating = numOrNull(f, "rating");
-  if (rating !== null) await s`update books set rating = ${rating} where id = ${id}`;
+  if (rating !== null && rating >= 0 && rating <= 5) await s`update books set rating = ${rating || null} where id = ${id}`;
   if (f.has("notes")) await s`update books set notes = ${str(f, "notes")} where id = ${id}`;
   done("/books");
 }
