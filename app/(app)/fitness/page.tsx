@@ -4,7 +4,7 @@ import { hasDatabase } from "@/lib/db";
 import { addDays, niceDate, todayISO, WD, weekStart, weekday } from "@/lib/dates";
 import { bodyweight, exercises, healthDays, runs, watchWorkouts, lastTime, muscleTargets, plan, planNeedsSync, sessions, setsForExercise, thisWeeksSets } from "@/lib/data";
 import { isPersonalBest, nextTarget, PLAN_UPDATE, progressByDay, rollingAverage, setsPerMuscle } from "@/lib/fitness";
-import { cardioRow, fmtPace, fmtTime, kmh, paceSec, runAdvice } from "@/lib/runs";
+import { cardioRow, fmtPace, fmtTime, isCardio, kmh, paceSec, runAdvice } from "@/lib/runs";
 import { logRun, logWeight, deleteWeight, startSession, syncPlanToCalendar } from "../actions";
 
 export default async function Fitness({ searchParams }: { searchParams: Promise<{ ex?: string; metric?: string }> }) {
@@ -20,7 +20,10 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
 
   // Which exercise to chart: the one asked for, else the first of today's plan, else the last one logged.
   const loggedNames = [...new Set(weekSets.map((s) => s.exercise))];
-  const chosen = ex ?? todayPlan?.exercises[0] ?? loggedNames[0] ?? exs[0]?.name ?? "Back squat";
+  const muscleOf = Object.fromEntries(exs.map((e) => [e.name, e.muscle]));
+  const lift = (n: string) => !isCardio(n, muscleOf[n]);
+  const lifts = exs.filter((e) => lift(e.name));
+  const chosen = ex ?? todayPlan?.exercises.find(lift) ?? loggedNames.find(lift) ?? lifts[0]?.name ?? "Back squat";
   const history = progressByDay(await setsForExercise(chosen));
   const lastPoint = history[history.length - 1];
   const best = lastPoint && isPersonalBest(lastPoint, history);
@@ -37,7 +40,7 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
   const avg = rollingAverage(weights);
   const latest = weights[weights.length - 1];
   const h = health[health.length - 1];
-  const quickPicks = [...new Set([...(todayPlan?.exercises ?? []), ...loggedNames, "Back squat", "Hip thrust", "Bench press", "Lat pulldown"])].slice(0, 8);
+  const quickPicks = [...new Set([...(todayPlan?.exercises ?? []), ...loggedNames, "Back squat", "Hip thrust", "Bench press", "Lat pulldown"])].filter(lift).slice(0, 8);
 
   const needsSync = await planNeedsSync();
   const runList = await runs(180);
@@ -99,7 +102,7 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
             <form className="inline" action="/fitness" style={{ flex: 1, minWidth: 200 }}>
               <label className="sr" htmlFor="ex-pick">Any exercise</label>
               <select id="ex-pick" name="ex" defaultValue={chosen}>
-                {exs.map((e) => <option key={e.id}>{e.name}</option>)}
+                {lifts.map((e) => <option key={e.id}>{e.name}</option>)}
               </select>
               <input type="hidden" name="metric" value={metric} />
               <button className="ghost small" type="submit">Show</button>

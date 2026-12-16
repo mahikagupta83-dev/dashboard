@@ -8,7 +8,7 @@ import { readableAccent } from "../lib/theme.ts";
 import { alreadyOpen, findCopies } from "../lib/taskcopies.ts";
 import { energyBudget, forGrams, parseEstimate, parseProduct, parseSearch, shorterQueries } from "../lib/food.ts";
 import { parseWorkouts } from "../lib/healthsync.ts";
-import { cardioRow, fmtPace, joinBackToBack, kmh, paceSec, runAdvice } from "../lib/runs.ts";
+import { cardioRow, fmtPace, isCardio, joinBackToBack, kmh, matchesCardio, paceSec, parseDuration, runAdvice } from "../lib/runs.ts";
 
 test("estimated one-rep max", () => {
   assert.equal(e1rm(100, 1), 100);
@@ -254,4 +254,16 @@ test("gym plan: runs and cardio get run advice, not weights advice", () => {
   assert.match(cardioRow("Run", null, 0, "Push")!.aim, /25-30 min/);
   assert.match(cardioRow("Stairmaster", null, 0, "Stairmaster intervals")!.aim, /8 ×/);
   assert.equal(cardioRow("Leg press", null, 0), null);
+});
+
+test("cardio is told apart from lifting", () => {
+  assert.ok(isCardio("Run") && isCardio("Stairmaster") && isCardio("Spin") && isCardio("Indoor 5k") && isCardio("Rowing machine"));
+  assert.ok(!isCardio("Seated cable row") && !isCardio("Back squat") && !isCardio("Core circuit", "Core"));
+  assert.ok(isCardio("Anything", "Cardio"));
+  assert.ok(matchesCardio("Run", "Indoor Run") && matchesCardio("Stairmaster", "Stair Climbing") && matchesCardio("Spin", "Indoor Cycle"));
+  assert.ok(!matchesCardio("Run", "Traditional Strength Training"));
+  assert.equal(parseDuration("38:04"), 2284);
+  assert.equal(parseDuration("30"), 1800);
+  assert.equal(parseDuration("1:02:30"), 3750);
+  assert.equal(parseDuration("abc"), null);
 });

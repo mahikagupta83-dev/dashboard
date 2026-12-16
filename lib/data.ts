@@ -287,9 +287,14 @@ export async function runs(days = 180) {
 
 /** A run typed in by hand (e.g. the watch wasn't on). */
 export async function addManualRun(day: string, km: number, seconds: number, hr: number | null) {
+  await addManualCardio(day, "Run", km, seconds, hr);
+}
+
+/** Cardio typed on the site (Run, Stairmaster, Spin…). Stored with watch workouts so it shows in the same places. */
+export async function addManualCardio(day: string, kind: string, km: number | null, seconds: number, hr: number | null) {
   const s = await sql();
   await s`insert into watch_workouts (start, type, day, minutes, seconds, km, hr)
-          values (${`${day}T12:00:00Z`}, 'Run (logged here)', ${day}, ${Math.round(seconds / 60)}, ${seconds}, ${km}, ${hr})
+          values (${`${day}T12:00:00Z`}, ${`${kind} (logged here)`}, ${day}, ${Math.round(seconds / 60)}, ${seconds}, ${km}, ${hr})
           on conflict (start, type) do update set seconds = excluded.seconds, minutes = excluded.minutes, km = excluded.km, hr = excluded.hr`;
 }
 

@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 
 import { auth, isAllowed, signOut } from "@/auth";
 import { guessKind, KINDS, taggedKind } from "@/lib/sorting";
-import { addManualRun, addSubstackIdea, SUBSTACK_STATUSES } from "@/lib/data";
+import { addManualCardio, addManualRun, addSubstackIdea, SUBSTACK_STATUSES } from "@/lib/data";
+import { parseDuration } from "@/lib/runs";
 import { setSetting, sql } from "@/lib/db";
 import { boardUrl } from "@/lib/pinterest";
 import { addDays, todayISO, weekday } from "@/lib/dates";
@@ -502,11 +503,24 @@ export async function deleteFood(f: FormData) {
 export async function logRun(f: FormData) {
   await guard();
   const km = numOrNull(f, "km");
-  const [m, sec] = str(f, "time").split(":").map((x) => Number(x));
-  const seconds = Math.round((m || 0) * 60 + (sec || 0));
-  if (!km || km <= 0 || km > 100 || !seconds || seconds > 86400) return;
+  const seconds = parseDuration(str(f, "time"));
+  if (!km || km <= 0 || km > 100 || !seconds) return;
   const day = /^\d{4}-\d{2}-\d{2}$/.test(str(f, "day")) ? str(f, "day") : todayISO();
   const hr = numOrNull(f, "hr");
   await addManualRun(day, km, seconds, hr && hr > 30 && hr < 250 ? Math.round(hr) : null);
   done("/fitness");
+}
+
+/** Cardio from a gym session (Run, Stairmaster, Spin): time, optional distance and heart rate. */
+export async function logCardio(f: FormData) {
+  await guard();
+  const kind = str(f, "exercise").slice(0, 60);
+  const seconds = parseDuration(str(f, "time"));
+  if (!kind || !seconds) return;
+  const km = numOrNull(f, "km");
+  const hr = numOrNull(f, "hr");
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(str(f, "day")) ? str(f, "day") : todayISO();
+  await addManualCardio(day, kind, km && km > 0 && km <= 300 ? km : null, seconds, hr && hr > 30 && hr < 250 ? Math.round(hr) : null);
+  const id = str(f, "session");
+  done("/fitness", ...(id ? [`/fitness/session/${id}`] : []));
 }

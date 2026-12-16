@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 
-import { RestTimer } from "@/components/RestTimer";
 import { niceDate, weekday } from "@/lib/dates";
-import { exercises, lastTime, plan, session as getSession, setsForExercise } from "@/lib/data";
-import { e1rm, nextTarget, progressByDay } from "@/lib/fitness";
-import { deleteSet, finishSession, logSet } from "../../../actions";
+import { exercises, lastTime, plan, runs, session as getSession, setsForExercise, watchWorkouts } from "@/lib/data";
+import { e1rm, nextTarget, PLAN_UPDATE, progressByDay } from "@/lib/fitness";
+import { cardioRow, fmtPace, fmtTime, isCardio, kmh, matchesCardio, paceSec } from "@/lib/runs";
+import { deleteSet, finishSession, logCardio, logSet } from "../../../actions";
 
 export default async function SessionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ add?: string }> }) {
   const { id } = await params;
@@ -17,6 +17,11 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
     planDays.find((d) => d.weekday === weekday(s.day) && d.title === s.title) ??
     (s.sets.length ? undefined : planDays.find((d) => d.weekday === weekday(s.day)));
   const names = [...new Set([...(p?.exercises ?? []), ...s.sets.map((x) => x.exercise), ...(add ? [add] : [])])];
+  const muscleOf = Object.fromEntries(exs.map((e) => [e.name, e.muscle]));
+  const cardio = (n: string) => isCardio(n, muscleOf[n]);
+  const [watch, runList] = await Promise.all([watchWorkouts(3), runs(180)]);
+  const doneToday = watch.filter((w) => w.day === s.day);
+  const weeksIn = Math.floor((Date.parse(s.day) - Date.parse(PLAN_UPDATE.version)) / (7 * 86400000));
   const last = await lastTime(names, s.day);
   const bests = Object.fromEntries(
     await Promise.all(names.map(async (n) => [n, Math.max(0, ...progressByDay(await setsForExercise(n)).filter((pt) => pt.day < s.day).map((pt) => pt.e1rm))] as const)),
@@ -32,9 +37,49 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
         <a className="btn ghost" href="/fitness">Back to Fitness</a>
       </header>
 
-      <RestTimer />
+      {names.filter(cardio).map((n) => {
+        const recorded = doneToday.filter((w) => matchesCardio(n, w.type));
+        const earlierRun = runList.find((r) => r.day < s.day) ?? null;
+        const tip = cardioRow(n, earlierRun, weeksIn, s.title);
+        return (
+          <section key={n} className="card">
+            <div className="card-head"><h2>{n}</h2>{recorded.length > 0 && <span className="chip">Done</span>}</div>
+            {tip && <p className="small muted">Last time: {tip.last}. Aim: {tip.aim}.</p>}
+            {recorded.length > 0 ? (
+              <>
+                <p className="small">From your watch, already counted. Nothing to type:</p>
+                <ul className="list">
+                  {recorded.map((w) => {
+                    const pace = paceSec(w);
+                    return (
+                      <li key={w.start} className="between small">
+                        <span>{w.type}{(w.parts ?? 1) > 1 ? ` · ${w.parts} recordings joined` : ""}</span>
+                        <span>{[w.km ? `${w.km} km` : "", fmtTime(w.seconds), pace ? fmtPace(pace) : "", kmh(w) ? `${kmh(w)} km/h` : "", w.hr ? `${w.hr} bpm` : ""].filter(Boolean).join(" · ")}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            ) : (
+              <p className="small muted">If you wore your watch, this fills in by itself after the Health sync. Otherwise type it here:</p>
+            )}
+            <details open={recorded.length === 0}>
+              <summary>{recorded.length ? "Add another by hand" : "Log it yourself"}</summary>
+              <form action={logCardio} className="food-manual" style={{ gridTemplateColumns: "1fr 1fr 1fr auto" }}>
+                <input type="hidden" name="exercise" value={n} />
+                <input type="hidden" name="session" value={s.id} />
+                <input type="hidden" name="day" value={s.day} />
+                <label className="field">Time (min:sec)<input name="time" placeholder="38:04" pattern="\d{1,3}(:\d{1,2}){0,2}" required /></label>
+                <label className="field">Distance (km)<input name="km" type="number" inputMode="decimal" step="0.01" min="0" max="300" placeholder="optional" /></label>
+                <label className="field">Avg heart rate<input name="hr" type="number" inputMode="numeric" min="40" max="240" placeholder="optional" /></label>
+                <button type="submit">Save</button>
+              </form>
+            </details>
+          </section>
+        );
+      })}
 
-      {names.map((n) => {
+      {names.filter((n) => !cardio(n)).map((n) => {
         const mine = s.sets.filter((x) => x.exercise === n);
         const l = last[n];
         const next = l ? nextTarget(l, Math.max(...l.map((x) => x.reps))) : null;
@@ -83,8 +128,8 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
         );
       })}
 
-      <section className="card">
-        <h3>Add another exercise</h3>
+      <details className="card">
+        <summary>Add another exercise</summary>
         <form className="inline" action={`/fitness/session/${s.id}`}>
           <label className="sr" htmlFor="add">Exercise</label>
           <select id="add" name="add">
@@ -93,7 +138,7 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
           <button className="ghost" type="submit">Add</button>
         </form>
         <p className="small muted">Not in the list? Add it on <a href="/fitness/plan#exercises">the gym schedule page</a>.</p>
-      </section>
+      </details>
 
       <section className="card">
         <form className="stack" action={finishSession}>

@@ -60,6 +60,7 @@ export function JotButton() {
           </div>
         </form>
       )}
+      {menu && !open && <div className="add-dim" aria-hidden="true" onClick={() => setMenu(false)} />}
       {menu && !open && (
         <nav className="add-menu" aria-label="Add">
           <button type="button" className="ghost" onClick={() => { setMenu(false); setOpen(true); }}>A thought</button>

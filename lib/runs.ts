@@ -83,3 +83,31 @@ export function cardioRow(name: string, lastRun: Run | null, weeksIntoPlan: numb
   if (/core circuit/i.test(name)) return { last: "–", aim: "10 min: 3 rounds, steady and controlled" };
   return null;
 }
+
+/** Cardio is logged as distance and time, never kg and reps. "Seated cable row" is not cardio; "Rowing machine" is. */
+export function isCardio(name: string, muscle?: string | null): boolean {
+  if (muscle === "Cardio") return true;
+  return /\b(run|running|jog|stairmaster|stair ?climber|spin|cycle|cycling|bike|walk|swim|elliptical|cross ?trainer|rowing machine|treadmill|cardio)\b/i.test(name)
+    || /\b\d+ ?k\b/i.test(name);
+}
+
+/** Which watch workouts belong to a planned cardio exercise (Run ↔ "Indoor Run", Stairmaster ↔ "Stair Climbing", Spin ↔ "Indoor Cycle"). */
+export function matchesCardio(exercise: string, workoutType: string): boolean {
+  const e = exercise.toLowerCase(), w = workoutType.toLowerCase();
+  if (/run|jog|\dk\b/.test(e)) return /run|jog/.test(w);
+  if (/stair/.test(e)) return /stair/.test(w);
+  if (/spin|cycl|bike/.test(e)) return /cycl|bike|spin/.test(w);
+  if (/walk/.test(e)) return /walk/.test(w);
+  if (/swim/.test(e)) return /swim/.test(w);
+  if (/row/.test(e)) return /row/.test(w);
+  if (/ellip|cross/.test(e)) return /ellip|cross/.test(w);
+  return e === w;
+}
+
+/** "38:04", "38", "1:02:30" → seconds. */
+export function parseDuration(v: string): number | null {
+  const parts = v.trim().split(":").map((x) => Number(x));
+  if (!parts.length || parts.some((x) => !Number.isFinite(x) || x < 0)) return null;
+  const s = parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : parts.length === 2 ? parts[0] * 60 + parts[1] : parts[0] * 60;
+  return s > 0 && s <= 86400 ? Math.round(s) : null;
+}

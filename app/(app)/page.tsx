@@ -209,7 +209,7 @@ export default async function Today() {
           <form className="inline" action={logWeight}>
             <label className="sr" htmlFor="kg-today">Today's weight in kg</label>
             <input id="kg-today" name="kg" inputMode="decimal" placeholder="Today's weight (kg)" />
-            <button type="submit" className="dark">Save</button>
+            <button type="submit">Save</button>
           </form>
           {avg && <div className="between small"><span>7-day average</span><span>{avg.avg} kg</span></div>}
           <div className="between small"><span>Eaten</span><span>{kcalToday.toLocaleString("en-GB")} of {goal.toLocaleString("en-GB")} kcal</span></div>
