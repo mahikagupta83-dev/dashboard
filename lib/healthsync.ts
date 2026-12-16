@@ -22,3 +22,29 @@ export function isoDay(v: unknown, fallback: string): string {
   const m = String(v ?? "").match(/\d{4}-\d{2}-\d{2}/);
   return m ? m[0] : fallback;
 }
+
+export type WatchWorkout = { type: string; start: string; day: string; minutes: number | null; kcal: number | null };
+
+/** Workouts sent by the Shortcut: a list of {type, start, minutes|duration, kcal}. Start must be a date
+ *  the Shortcut formatted as ISO 8601 (e.g. 2026-12-16T07:30:00Z). Duration over 600 is taken as seconds. */
+export function parseWorkouts(v: unknown): WatchWorkout[] {
+  if (!Array.isArray(v)) return [];
+  const out: WatchWorkout[] = [];
+  for (const w of v.slice(0, 50)) {
+    if (!w || typeof w !== "object") continue;
+    const type = String((w as any).type ?? (w as any).name ?? "Workout").trim().slice(0, 60) || "Workout";
+    const startText = String((w as any).start ?? (w as any).date ?? "").trim();
+    if (!/^\d{4}-\d{2}-\d{2}/.test(startText) || Number.isNaN(Date.parse(startText))) continue;
+    let minutes = amount((w as any).minutes ?? (w as any).duration);
+    if (minutes !== null && minutes > 600) minutes = minutes / 60;
+    const kcal = amount((w as any).kcal ?? (w as any).calories ?? (w as any).energy);
+    out.push({
+      type,
+      start: new Date(startText).toISOString(),
+      day: startText.slice(0, 10),
+      minutes: minutes !== null && minutes > 0 && minutes < 1440 ? Math.round(minutes) : null,
+      kcal: kcal !== null && kcal >= 0 && kcal < 10000 ? Math.round(kcal) : null,
+    });
+  }
+  return out;
+}

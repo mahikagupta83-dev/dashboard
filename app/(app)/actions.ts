@@ -11,6 +11,7 @@ import { boardUrl } from "@/lib/pinterest";
 import { addDays, todayISO, weekday } from "@/lib/dates";
 import { addTask, createEvent, deleteEvent, deleteTask, listTasks, setTaskDone, updateEvent } from "@/lib/google";
 import { alreadyOpen, findCopies } from "@/lib/taskcopies";
+import { forGrams } from "@/lib/food";
 
 // Every change made on the site goes through here. Each one checks you're signed in first.
 async function guard() {
@@ -432,4 +433,27 @@ export async function sendBriefNow() {
   const { sendDailyBrief } = await import("@/lib/brief");
   await sendDailyBrief(true);
   done("/settings");
+}
+
+// ------------------------------------------------------------------ food diary
+export async function addFood(f: FormData) {
+  await guard();
+  const name = str(f, "name").slice(0, 200);
+  const kcal100 = numOrNull(f, "kcal100");
+  const grams = numOrNull(f, "grams");
+  if (!name || kcal100 == null || kcal100 < 0 || kcal100 > 950 || !grams || grams <= 0 || grams > 5000) return;
+  const protein100 = numOrNull(f, "protein100");
+  const { kcal, protein } = forGrams({ kcal100, protein100 }, grams);
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(str(f, "day")) ? str(f, "day") : todayISO();
+  const s = await sql();
+  await s`insert into food_log (day, name, brand, grams, kcal, protein, kcal100, protein100)
+          values (${day}, ${name}, ${str(f, "brand").slice(0, 120)}, ${grams}, ${kcal}, ${protein}, ${Math.round(kcal100)}, ${protein100})`;
+  done("/food");
+}
+
+export async function deleteFood(f: FormData) {
+  await guard();
+  const s = await sql();
+  await s`delete from food_log where id = ${Number(f.get("id"))}`;
+  done("/food");
 }

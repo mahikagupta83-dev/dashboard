@@ -4,7 +4,7 @@ import { NotReady } from "@/components/NotReady";
 import { getSetting, hasDatabase } from "@/lib/db";
 import { addDays, greeting, londonMidnight, niceDate, timeOf, todayISO, WD, weekStart, weekday } from "@/lib/dates";
 import { checkEmailIn } from "@/lib/emailin";
-import { bodyweight, books, goals, habitsWithLogs, healthDays, inbox, journal, plan, sessions, streak } from "@/lib/data";
+import { bodyweight, books, foodLog, watchWorkouts, goals, habitsWithLogs, healthDays, inbox, journal, plan, sessions, streak } from "@/lib/data";
 import { rollingAverage } from "@/lib/fitness";
 import { FINANCE_URL, financeSummary, gbp } from "@/lib/finance";
 import { listBirthdays, listEvents, listTasks, searchMail, tryGoogle } from "@/lib/google";
@@ -63,7 +63,7 @@ export default async function Today() {
   const week = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
   await safe(() => checkEmailIn(), 0); // picks up anything you emailed in (at most every 10 minutes)
 
-  const [events, tasks, mail, birthdays, habits, goalList, bookList, planDays, weights, notes, journalRows, finance, pins, palette, posts, themeSeen, recent, health] =
+  const [events, tasks, mail, birthdays, habits, goalList, bookList, planDays, weights, notes, journalRows, finance, pins, palette, posts, themeSeen, recent, health, foodToday, watch] =
     await Promise.all([
       tryGoogle(() => listEvents(londonMidnight(ws), londonMidnight(addDays(ws, 7)))),
       tryGoogle(() => listTasks()),
@@ -83,6 +83,8 @@ export default async function Today() {
       safe(() => getSetting<string | null>("quarter_seen", null), null),
       safe(() => sessions(14), []),
       safe(() => healthDays(3), []),
+      safe(() => foodLog(todayISO()), []),
+      safe(() => watchWorkouts(8), []),
     ]);
 
   const todayPlan = planDays.find((p) => p.weekday === weekday(today));
@@ -90,7 +92,9 @@ export default async function Today() {
   const lastWeight = weights[weights.length - 1];
   const avg = rollingAverage(weights).at(-1);
   const todayHealth = health.find((h) => h.day === today);
-  const trained = new Set(recent.filter((x) => x.day >= ws).map((x) => x.day));
+  const foodKcal = foodToday.reduce((t, e) => t + e.kcal, 0);
+  const foodProtein = foodToday.reduce((t, e) => t + (e.protein ?? 0), 0);
+  const trained = new Set([...recent, ...watch].filter((x) => x.day >= ws).map((x) => x.day));
   const openTasks = (tasks.data ?? []).filter((t) => !t.done);
   const dueTasks = openTasks.filter((t) => !t.due || t.due.slice(0, 10) <= today).slice(0, 8);
   const laterTasks = openTasks.length - dueTasks.length;
@@ -107,6 +111,13 @@ export default async function Today() {
 
   return (
     <>
+      <a className="body-strip" href="/food">
+        <span><b>{(((todayHealth?.calories ?? 0) + foodKcal) || 0).toLocaleString("en-GB")}</b> kcal</span>
+        <span><b>{Math.round((todayHealth?.protein ?? 0) + foodProtein)}</b> g protein</span>
+        {lastWeight && <span><b>{lastWeight.kg}</b> kg</span>}
+        {todayHealth?.steps ? <span><b>{todayHealth.steps.toLocaleString("en-GB")}</b> steps</span> : null}
+        <span className="go">Log food</span>
+      </a>
       <header>
         <div className="label">{niceDate(today)}</div>
         <h1>{greeting()}{firstName ? `, ${firstName}` : ""}.</h1>
@@ -181,6 +192,8 @@ export default async function Today() {
           <div className="between small"><span>Weight</span><b>{lastWeight ? `${lastWeight.kg} kg` : <a href="/fitness#weight">Log today</a>}</b></div>
           {avg && <div className="between small"><span>7-day average</span><span>{avg.avg} kg</span></div>}
           <div className="between small"><span>Calories today</span><span>{todayHealth?.calories ? `${todayHealth.calories.toLocaleString("en-GB")} kcal` : "from Apple Health"}</span></div>
+          {foodToday.length > 0 && <div className="between small"><span>Logged on Food</span><span>{foodKcal.toLocaleString("en-GB")} kcal</span></div>}
+          <a className="small" href="/food">Search and log food</a>
           {todayHealth?.protein ? <div className="between small"><span>Protein</span><span>{todayHealth.protein} g</span></div> : null}
           <a className="btn ghost small" href="/fitness/plan">Gym schedule</a>
         </section>

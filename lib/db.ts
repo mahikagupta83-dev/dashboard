@@ -67,6 +67,13 @@ create table if not exists bodyweight (day date primary key, kg numeric not null
 create table if not exists health_days (day date primary key, calories int, protein int, steps int,
   active_kcal int, updated_at timestamptz default now());
 
+create table if not exists food_log (id serial primary key, day date not null, name text not null,
+  brand text not null default '', grams numeric not null, kcal int not null, protein numeric,
+  kcal100 int not null, protein100 numeric, created_at timestamptz default now());
+
+create table if not exists watch_workouts (start timestamptz not null, type text not null, day date not null,
+  minutes int, kcal int, primary key (start, type));
+
 create table if not exists sent_emails (day date primary key, sent_at timestamptz default now());
 `;
 

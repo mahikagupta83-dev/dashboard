@@ -344,3 +344,20 @@ input,textarea,select{background:color-mix(in srgb,var(--card) 80%,var(--ground)
   .card.folded > .card-head { margin-bottom: 0 !important; padding-bottom: 0 !important; }
   .card.folded { min-height: 0 !important; padding-top: 16px !important; padding-bottom: 16px !important; }
 }
+
+/* Food page */
+.food-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 0; }
+.food-list li > div { flex: 1 1 220px; min-width: 0; }
+.food-add { flex: none; align-items: center; gap: 6px; }
+.food-add input[type="number"] { width: 84px; }
+
+/* Phone: food and body strip at the top of Today */
+.body-strip { display: none; }
+@media (max-width: 860px) {
+  .body-strip { display: flex; position: sticky; top: 0; z-index: 20; margin: -8px -4px 14px; padding: 10px 14px; gap: 10px; align-items: center;
+    overflow-x: auto; white-space: nowrap; min-height: 44px; border-radius: 16px; text-decoration: none; font-size: 12px;
+    background: color-mix(in srgb, var(--ink) 92%, var(--accent)); color: color-mix(in srgb, var(--card) 85%, var(--ground));
+    box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--ink) 80%, transparent); }
+  .body-strip b { color: var(--card); font-weight: 700; font-size: 14px; }
+  .body-strip .go { margin-left: auto; padding-left: 8px; text-decoration: underline; text-underline-offset: 3px; }
+}

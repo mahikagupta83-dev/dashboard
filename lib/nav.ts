@@ -1,6 +1,7 @@
 export const NAV = [
   { href: "/", label: "Today" },
   { href: "/fitness", label: "Fitness" },
+  { href: "/food", label: "Food" },
   { href: "/calendar", label: "Calendar" },
   { href: "/tasks", label: "To-dos" },
   { href: "/habits", label: "Habits" },

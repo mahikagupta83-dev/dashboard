@@ -6,6 +6,8 @@ import { addDays, quarterOf, weekStart, weekday } from "../lib/dates.ts";
 import { lastDayOfMonth, nudges } from "../lib/nudges.ts";
 import { readableAccent } from "../lib/theme.ts";
 import { alreadyOpen, findCopies } from "../lib/taskcopies.ts";
+import { forGrams, parseProduct, parseSearch } from "../lib/food.ts";
+import { parseWorkouts } from "../lib/healthsync.ts";
 
 test("estimated one-rep max", () => {
   assert.equal(e1rm(100, 1), 100);
@@ -158,4 +160,29 @@ test("to-dos: repeated copies are found and one of each is kept", () => {
   assert.deepEqual(found[0].copies.map((c) => c.id), ["1", "2"]);
   assert.equal(alreadyOpen(tasks, "  CALL the bank"), true);
   assert.equal(alreadyOpen([t("5", "Buy milk", { done: true })], "Buy milk"), false);
+});
+
+test("food search: products are read, repeats and unusable ones dropped", () => {
+  const yog = { code: "1", product_name: "Greek Style Yogurt", brands: "Tesco, Tesco Finest", serving_quantity: "150", nutriments: { "energy-kcal_100g": 99, proteins_100g: 3.7 } };
+  const f = parseProduct(yog)!;
+  assert.deepEqual(f, { code: "1", name: "Greek Style Yogurt", brand: "Tesco", kcal100: 99, protein100: 3.7, servingG: 150 });
+  assert.equal(parseProduct({ product_name: "Oats", nutriments: { "energy-kj_100g": 1569 } })!.kcal100, 375);
+  assert.equal(parseProduct({ product_name: "", nutriments: { "energy-kcal_100g": 50 } }), null);
+  assert.equal(parseProduct({ product_name: "Mystery", nutriments: {} }), null);
+  assert.equal(parseSearch({ products: [yog, { ...yog, code: "2" }, { product_name: "x" }] }).length, 1);
+  assert.deepEqual(forGrams({ kcal100: 99, protein100: 3.7 }, 150), { kcal: 149, protein: 5.6 });
+  assert.deepEqual(forGrams({ kcal100: 250, protein100: null }, 40), { kcal: 100, protein: null });
+});
+
+test("health sync: watch workouts are read safely", () => {
+  const w = parseWorkouts([
+    { type: "Traditional Strength Training", start: "2026-12-16T07:30:00Z", minutes: "52 min", kcal: "310 kcal" },
+    { type: "Walking", start: "2026-12-15T18:00:00+00:00", duration: 1800, calories: 120 },
+    { type: "Bad date", start: "16 Dec 2026 at 07:30" },
+    "nonsense",
+  ]);
+  assert.equal(w.length, 2);
+  assert.deepEqual(w[0], { type: "Traditional Strength Training", start: "2026-12-16T07:30:00.000Z", day: "2026-12-16", minutes: 52, kcal: 310 });
+  assert.equal(w[1].minutes, 30);
+  assert.deepEqual(parseWorkouts("not a list"), []);
 });

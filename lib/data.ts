@@ -225,6 +225,30 @@ export async function bodyweight(days = 90) {
   return rows.map((r) => ({ day: iso(r.day), kg: Number(r.kg), source: r.source as string }));
 }
 
+export type FoodEntry = { id: number; day: string; name: string; brand: string; grams: number; kcal: number; protein: number | null; kcal100: number; protein100: number | null };
+const foodRow = (r: any): FoodEntry => ({ id: r.id, day: iso(r.day), name: r.name, brand: r.brand, grams: Number(r.grams), kcal: r.kcal,
+  protein: r.protein == null ? null : Number(r.protein), kcal100: r.kcal100, protein100: r.protein100 == null ? null : Number(r.protein100) });
+
+/** What was logged on the Food page on one day. */
+export async function foodLog(day: string): Promise<FoodEntry[]> {
+  const s = await sql();
+  return (await s`select * from food_log where day = ${day} order by created_at`).map(foodRow);
+}
+
+/** The last foods logged (one of each), for adding again in one tap. */
+export async function recentFoods(limit = 8): Promise<FoodEntry[]> {
+  const s = await sql();
+  const rows = await s`select distinct on (lower(name), lower(brand)) * from food_log order by lower(name), lower(brand), created_at desc`;
+  return rows.map(foodRow).sort((a, b) => b.id - a.id).slice(0, limit);
+}
+
+/** Workouts from Apple Watch / Apple Health, newest first. */
+export async function watchWorkouts(days = 14) {
+  const s = await sql();
+  const rows = await s`select * from watch_workouts where day > ${addDays(todayISO(), -days)} order by start desc`;
+  return rows.map((r) => ({ type: r.type as string, day: iso(r.day), start: new Date(r.start).toISOString(), minutes: r.minutes as number | null, kcal: r.kcal as number | null }));
+}
+
 export async function healthDays(days = 14) {
   const s = await sql();
   const rows = await s`select * from health_days where day > ${addDays(todayISO(), -days)} order by day`;

@@ -1,12 +1,13 @@
 import { sql } from "@/lib/db";
 import { todayISO } from "@/lib/dates";
-import { amount, isoDay, weightKg } from "@/lib/healthsync";
+import { amount, isoDay, parseWorkouts, weightKg } from "@/lib/healthsync";
 import { bearerOk, unauthorized } from "@/lib/keys";
 
 // One iPhone Shortcut does the whole Apple Health sync in a single request:
 //   sends  {"weight": "64.2 kg", "weight_date": "2026-12-14", "calories": "1650 kcal", "protein": 110, "steps": 9400}
 //   gets   {"saved": true, "weights": [{"day": "2026-12-13", "kg": 64.5}]}  <- weights typed on the website,
 //          for the Shortcut to save into Apple Health. They're marked as sent.
+// Optional: "workouts": [{"type": "Traditional Strength Training", "start": "2026-12-16T07:30:00Z", "minutes": 52, "kcal": 310}]
 export async function POST(req: Request) {
   if (!bearerOk(req, "INGEST_KEY")) return unauthorized();
   const b = await req.json().catch(() => null);
@@ -35,9 +36,16 @@ export async function POST(req: Request) {
               steps = coalesce(excluded.steps, health_days.steps), active_kcal = coalesce(excluded.active_kcal, health_days.active_kcal), updated_at = now()`;
   }
 
+  const workouts = parseWorkouts(b.workouts);
+  for (const w of workouts) {
+    await s`insert into watch_workouts (start, type, day, minutes, kcal) values (${w.start}, ${w.type}, ${w.day}, ${w.minutes}, ${w.kcal})
+            on conflict (start, type) do update set minutes = excluded.minutes, kcal = excluded.kcal`;
+  }
+
   const rows = await s`update bodyweight set sent_to_health = true where not sent_to_health and source = 'site' returning day, kg`;
   return Response.json({
     saved: true,
+    workouts: workouts.length,
     weights: rows.map((r) => ({ day: r.day instanceof Date ? r.day.toISOString().slice(0, 10) : String(r.day), kg: Number(r.kg) })),
   });
 }

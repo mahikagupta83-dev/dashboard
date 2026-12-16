@@ -2,7 +2,7 @@ import { LineChart, TargetBars } from "@/components/Charts";
 import { NotReady } from "@/components/NotReady";
 import { hasDatabase } from "@/lib/db";
 import { addDays, niceDate, todayISO, WD, weekStart, weekday } from "@/lib/dates";
-import { bodyweight, exercises, healthDays, lastTime, muscleTargets, plan, sessions, setsForExercise, thisWeeksSets } from "@/lib/data";
+import { bodyweight, exercises, healthDays, watchWorkouts, lastTime, muscleTargets, plan, sessions, setsForExercise, thisWeeksSets } from "@/lib/data";
 import { isPersonalBest, nextTarget, progressByDay, rollingAverage, setsPerMuscle } from "@/lib/fitness";
 import { logWeight, deleteWeight, startSession } from "../actions";
 
@@ -10,8 +10,8 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
   if (!hasDatabase()) return <NotReady />;
   const { ex, metric = "top" } = await searchParams;
   const today = todayISO();
-  const [planDays, recent, exs, targets, weekSets, weights, health] = await Promise.all([
-    plan(), sessions(40), exercises(), muscleTargets(), thisWeeksSets(), bodyweight(60), healthDays(7),
+  const [planDays, recent, exs, targets, weekSets, weights, health, watch] = await Promise.all([
+    plan(), sessions(40), exercises(), muscleTargets(), thisWeeksSets(), bodyweight(60), healthDays(7), watchWorkouts(14),
   ]);
   const start = weekStart(today);
   const todayPlan = planDays.find((p) => p.weekday === weekday(today));
@@ -201,6 +201,21 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
           )}
         </section>
       </div>
+      <section className="card">
+        <div className="card-head"><span className="label">From your watch · last 2 weeks</span></div>
+        {watch.length === 0 ? (
+          <p className="muted small">Workouts you record on your Apple Watch appear here once your Health Shortcut sends them.</p>
+        ) : (
+          <ul className="list">
+            {watch.map((w) => (
+              <li key={`${w.start}-${w.type}`} className="between">
+                <span><b>{w.type}</b> <span className="small muted">{niceDate(w.day, { weekday: "short", day: "numeric", month: "short" })}</span></span>
+                <span className="small">{[w.minutes ? `${w.minutes} min` : "", w.kcal ? `${w.kcal} kcal` : ""].filter(Boolean).join(" · ")}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </>
   );
 }
