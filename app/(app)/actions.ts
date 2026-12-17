@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { auth, isAllowed, signOut } from "@/auth";
 import { guessKind, KINDS, taggedKind } from "@/lib/sorting";
 import { addManualCardio, addManualRun, addSubstackIdea, SUBSTACK_STATUSES } from "@/lib/data";
+import { moveInList } from "@/lib/order";
 import { parseDuration } from "@/lib/runs";
 import { setSetting, sql } from "@/lib/db";
 import { boardUrl } from "@/lib/pinterest";
@@ -34,13 +35,44 @@ export async function signOutAction() {
   await signOut({ redirectTo: "/login" });
 }
 
+// ---------------------------------------------------------------- reordering
+/** Up and Down buttons on habits, goals and Substack ideas. The list's order is read exactly as the page shows it,
+ *  the item swaps with its neighbour, and every position in that list is written again (0, 1, 2…). */
+export async function moveItem(f: FormData) {
+  await guard();
+  const id = Number(f.get("id"));
+  const dir = str(f, "dir") === "up" ? "up" : "down";
+  const s = await sql();
+  const list = str(f, "list");
+  if (list === "habits") {
+    const rows = await s`select id from habits where not archived order by position, id`;
+    const order = moveInList(rows.map((r) => Number(r.id)), id, dir);
+    for (const [i, x] of order.entries()) await s`update habits set position = ${i} where id = ${x}`;
+    done("/habits");
+  } else if (list === "goals") {
+    const [g] = await s`select status, area from goals where id = ${id}`;
+    if (!g) return;
+    const rows = await s`select id from goals where status = ${g.status} and area = ${g.area} order by position, due nulls last, id`;
+    const order = moveInList(rows.map((r) => Number(r.id)), id, dir);
+    for (const [i, x] of order.entries()) await s`update goals set position = ${i} where id = ${x}`;
+    done("/goals");
+  } else if (list === "ideas") {
+    const [g] = await s`select status from substack_ideas where id = ${id}`;
+    if (!g) return;
+    const rows = await s`select id from substack_ideas where status = ${g.status} order by position, updated_at desc`;
+    const order = moveInList(rows.map((r) => Number(r.id)), id, dir);
+    for (const [i, x] of order.entries()) await s`update substack_ideas set position = ${i} where id = ${x}`;
+    done("/substack-ideas");
+  }
+}
+
 // ---------------------------------------------------------------- habits
 export async function addHabit(f: FormData) {
   await guard();
   const name = str(f, "name");
   if (!name) return;
   const s = await sql();
-  await s`insert into habits (name, target_per_week) values (${name}, ${numOrNull(f, "target") ?? 7})`;
+  await s`insert into habits (name, target_per_week, position) values (${name}, ${numOrNull(f, "target") ?? 7}, (select coalesce(max(position), 0) + 1 from habits))`;
   done("/habits");
 }
 
@@ -51,6 +83,19 @@ export async function toggleHabit(f: FormData) {
   const s = await sql();
   const del = await s`delete from habit_logs where habit_id = ${id} and day = ${day} returning habit_id`;
   if (!del.length) await s`insert into habit_logs (habit_id, day) values (${id}, ${day}) on conflict do nothing`;
+  done("/habits");
+}
+
+/** Renames a habit (and its days-per-week aim). Its ticks and streak stay with it. */
+export async function editHabit(f: FormData) {
+  await guard();
+  const id = Number(f.get("id"));
+  const name = str(f, "name").slice(0, 80);
+  if (!id || !name) return;
+  const target = numOrNull(f, "target");
+  const s = await sql();
+  if (target != null && target >= 1 && target <= 7) await s`update habits set name = ${name}, target_per_week = ${Math.round(target)} where id = ${id}`;
+  else await s`update habits set name = ${name} where id = ${id}`;
   done("/habits");
 }
 
@@ -73,8 +118,9 @@ export async function addGoal(f: FormData) {
   const title = str(f, "title");
   if (!title) return;
   const s = await sql();
-  await s`insert into goals (title, area, target, unit, due, why)
-          values (${title}, ${str(f, "area") || "Life"}, ${numOrNull(f, "target")}, ${str(f, "unit")}, ${str(f, "due") || null}, ${str(f, "why")})`;
+  await s`insert into goals (title, area, target, unit, due, why, position)
+          values (${title}, ${str(f, "area") || "Life"}, ${numOrNull(f, "target")}, ${str(f, "unit")}, ${str(f, "due") || null}, ${str(f, "why")},
+                  (select coalesce(max(position), 0) + 1 from goals))`;
   done("/goals");
 }
 
@@ -148,15 +194,7 @@ export async function updateBook(f: FormData) {
   done("/books");
 }
 
-// ---------------------------------------------------------------- journal & inbox
-export async function addJournal(f: FormData) {
-  await guard();
-  const body = str(f, "body");
-  if (!body) return;
-  const s = await sql();
-  await s`insert into journal (day, kind, prompt, body) values (${str(f, "day") || todayISO()}, ${str(f, "kind") || "daily"}, ${str(f, "prompt")}, ${body})`;
-  done("/journal");
-}
+// ---------------------------------------------------------------- inbox
 
 export async function inboxDone(f: FormData) {
   await guard();
@@ -494,10 +532,11 @@ export async function addFood(f: FormData) {
   done("/food");
 }
 
-/** "Add it yourself": a name and calories for the portion, protein optional. */
+/** "Add it yourself": a name and calories for the portion, protein optional.
+ *  The quick calories boxes (Today and the + menu) send only a number: it is saved as "Quick add". */
 export async function addFoodManual(f: FormData) {
   await guard();
-  const name = str(f, "name").slice(0, 200);
+  const name = str(f, "name").slice(0, 200) || "Quick add";
   const kcal = numOrNull(f, "kcal");
   if (!name || kcal == null || kcal < 0 || kcal > 5000) return;
   const protein = numOrNull(f, "protein");

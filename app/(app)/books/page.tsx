@@ -38,7 +38,7 @@ export default async function Books({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <header className="between" style={{ alignItems: "flex-end" }}>
-        <div><div className="label">Books</div><h1>Your bookshelf</h1></div>
+        <div className="page-head"><h1>Your bookshelf</h1></div>
         <span className="chip">{finishedThisYear} finished in {year}</span>
       </header>
       <section className="card">

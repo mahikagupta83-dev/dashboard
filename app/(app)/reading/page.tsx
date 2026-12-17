@@ -14,7 +14,7 @@ export default async function Reading() {
   const posts = await latestPosts(pubs, 4);
   return (
     <>
-      <header><div className="label">Reading and music</div><h1>Substack and Spotify</h1></header>
+      <header className="page-head"><h1>Substack and Spotify</h1></header>
       <div className="grid">
         <section className="card s7">
           <div className="card-head"><span className="label">Latest from your Substacks</span><a href="/settings#substack">Edit list</a></div>
@@ -31,7 +31,7 @@ export default async function Reading() {
           <p className="small muted">Links open in the Substack app on your phone or iPad if it's installed.</p>
         </section>
         <section className="card s5">
-          <div className="card-head"><span className="label">Music · Spotify</span><a href="/settings#spotify">Edit list</a></div>
+          <div className="card-head"><span className="label">Music on Spotify</span><a href="/settings#spotify">Edit list</a></div>
           {spotify.length === 0 && <p className="muted">Paste Spotify playlist links in <a href="/settings#spotify">Settings</a>.</p>}
           {spotify.map((u) => {
             const src = spotifyEmbed(u);

@@ -1,14 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Serif, Manrope } from "next/font/google";
+import { Bricolage_Grotesque, Literata } from "next/font/google";
 
 import { currentPalette } from "@/lib/palette";
 import { paletteCss } from "@/lib/theme";
 import "./globals.css";
 
-// Gallery look (chosen 14 Dec): a slim fashion serif for headlines and a modern sans for text.
-// Colours still change every quarter (lib/theme.ts).
-const sans = Manrope({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const display = Instrument_Serif({ weight: "400", style: ["normal", "italic"], subsets: ["latin"], variable: "--font-display", display: "swap" });
+// Riso look (chosen 17 Dec): a heavy grotesque for headlines and figures (Bricolage Grotesque 800, standing in for
+// Hallmark's Cabinet Grotesk, which isn't on Google Fonts) over a bookish serif for text (Literata).
+// The two inks change every quarter (lib/theme.ts).
+const sans = Literata({ subsets: ["latin"], variable: "--font-sans", display: "swap", axes: ["opsz"] });
+const display = Bricolage_Grotesque({ weight: ["800"], subsets: ["latin"], variable: "--font-display", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Dashboard",

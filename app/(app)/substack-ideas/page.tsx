@@ -1,3 +1,4 @@
+import { MoveButtons } from "@/components/MoveButtons";
 import { NotReady } from "@/components/NotReady";
 import { hasDatabase } from "@/lib/db";
 import { SUBSTACK_STATUSES, substackIdeas } from "@/lib/data";
@@ -15,7 +16,6 @@ export default async function SubstackIdeas({ searchParams }: { searchParams: Pr
   return (
     <>
       <header>
-        <div className="label">Writing</div>
         <h1>Substack ideas</h1>
       </header>
       <section className="card soft">
@@ -40,11 +40,14 @@ export default async function SubstackIdeas({ searchParams }: { searchParams: Pr
 
       <div className="grid">
         {ideas.length === 0 && <p className="muted s12">Nothing here yet.</p>}
-        {ideas.map((i) => (
+        {ideas.map((i, n) => (
           <section key={i.id} className="card s6">
             <div className="card-head">
-              <span className="label">{LABEL[i.status] ?? i.status}{i.source === "example" ? " · example, delete if you like" : ""}</span>
-              {i.link && <a href={i.link} target="_blank" rel="noopener noreferrer">Open post</a>}
+              <span className="label">{LABEL[i.status] ?? i.status}{i.source === "example" ? ", an example you can delete" : ""}</span>
+              <span className="row">
+                {i.link && <a href={i.link} target="_blank" rel="noopener noreferrer">Open post</a>}
+                <MoveButtons list="ideas" id={i.id} name={i.title} first={n === 0 || ideas[n - 1].status !== i.status} last={n === ideas.length - 1 || ideas[n + 1].status !== i.status} />
+              </span>
             </div>
             <h3>{i.title}</h3>
             {i.notes && <p style={{ whiteSpace: "pre-wrap" }}>{i.notes}</p>}

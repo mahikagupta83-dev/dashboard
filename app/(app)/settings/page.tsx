@@ -34,7 +34,7 @@ export default async function Settings() {
   );
   return (
     <>
-      <header><div className="label">Settings</div><h1>Make it yours</h1></header>
+      <header className="page-head"><h1>Make it yours</h1></header>
       <section className="card">
         <h3>Connections</h3>
         <ul className="list">

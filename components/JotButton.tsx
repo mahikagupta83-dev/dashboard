@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { addInboxNote, logWeight, quickAddTask, startSession } from "@/app/(app)/actions";
+import { addFoodManual, addInboxNote, logWeight, quickAddTask, startSession } from "@/app/(app)/actions";
 
 /** The round "+" button on every page: jot a note into Tangled thoughts without leaving the page. */
 const ADD = [
@@ -23,11 +23,12 @@ function Bubble() {
   );
 }
 
-type Mode = "thought" | "todo" | "weight";
+type Mode = "thought" | "todo" | "weight" | "kcal";
 const COPY: Record<Mode, { title: string; saved: string }> = {
-  thought: { title: "Jot it down", saved: "Saved to Tangled thoughts" },
+  thought: { title: "Tangled thoughts", saved: "Saved to Tangled thoughts" },
   todo: { title: "New to-do", saved: "Added to your to-dos" },
-  weight: { title: "Today's weight", saved: "Weight saved" },
+  weight: { title: "Today’s weight", saved: "Weight saved" },
+  kcal: { title: "Calories", saved: "Calories added" },
 };
 
 export function JotButton() {
@@ -56,6 +57,7 @@ export function JotButton() {
           action={async (f) => {
             if (mode === "thought") await addInboxNote(f);
             else if (mode === "todo") await quickAddTask(f);
+            else if (mode === "kcal") await addFoodManual(f);
             else await logWeight(f);
             setOpen(false);
             setSaved(true);
@@ -65,6 +67,8 @@ export function JotButton() {
           {mode === "thought" && <textarea ref={box} id="jot-body" name="body" placeholder="A thought, something to research… (start with Research: or Idea: to file it)" required />}
           {mode === "todo" && <input ref={box2} id="jot-body" name="title" placeholder="What needs doing?" required />}
           {mode === "weight" && <input ref={box2} id="jot-body" name="kg" inputMode="decimal" placeholder="kg, e.g. 63" required />}
+          {mode === "kcal" && <input ref={box2} id="jot-body" name="kcal" type="number" inputMode="numeric" min="1" max="5000" placeholder="kcal, e.g. 350" required />}
+          {mode === "kcal" && <input name="name" aria-label="What it was (optional)" placeholder="What it was (optional)" />}
           <div className="row" style={{ justifyContent: "flex-end" }}>
             <button type="button" className="ghost small" onClick={() => setOpen(false)}>Cancel</button>
             <button type="submit" className="small">Save</button>
@@ -75,14 +79,15 @@ export function JotButton() {
       {menu && !open && (
         <nav className="add-menu" aria-label="Add">
           <button type="button" className="ghost" onClick={() => show("todo")}>To-do</button>
+          <button type="button" className="ghost" onClick={() => show("kcal")}>Calories</button>
           <button type="button" className="ghost" onClick={() => show("weight")}>Weight</button>
           <form action={startSession}><button type="submit" className="ghost">Start gym session</button></form>
-          <button type="button" className="ghost" onClick={() => show("thought")}>A thought</button>
+          <button type="button" className="ghost" onClick={() => show("thought")}>Tangled thoughts</button>
           {ADD.map((a) => <a key={a.href + a.label} className="btn ghost" href={a.href} onClick={() => setMenu(false)}>{a.label}</a>)}
         </nav>
       )}
       {/* Desktop: the thought bubble opens the note box. Phone: + opens a menu of everything you can add. */}
-      <button type="button" className="jot-bubble" aria-expanded={open} aria-label={open ? "Close note" : "Jot down a thought"} onClick={() => { setMode("thought"); setOpen((o) => !o); }}>
+      <button type="button" className="jot-bubble" aria-expanded={open} aria-label={open ? "Close Tangled thoughts" : "Add to Tangled thoughts"} onClick={() => { setMode("thought"); setOpen((o) => !o); }}>
         {open ? "×" : <Bubble />}
       </button>
       <button type="button" className="jot-plus" aria-expanded={open || menu} aria-label={open || menu ? "Close" : "Add something"}

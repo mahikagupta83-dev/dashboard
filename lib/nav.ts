@@ -6,7 +6,6 @@ export const NAV = [
   { href: "/tasks", label: "To-dos" },
   { href: "/habits", label: "Habits" },
   { href: "/goals", label: "Goals" },
-  { href: "/journal", label: "Journal" },
   { href: "/books", label: "Books" },
   { href: "/study", label: "Study" },
   { href: "/boards", label: "Mood boards" },

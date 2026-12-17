@@ -85,9 +85,15 @@ export type CalEvent = {
   link?: string;
   calendar?: string;
   colorId?: string;
+  /** Which shade this calendar gets on the site (0 to 5, in the order of your calendar list). */
+  tone?: number;
 };
 
 const CAL = "https://www.googleapis.com/calendar/v3";
+/** Number of calendar shades in app/globals.css (.tone-0 to .tone-5). */
+export const TONES = 6;
+/** The class that colours an event by its calendar, e.g. " tone-2" (empty for birthdays). */
+export const tone = (e: Pick<CalEvent, "tone">) => (e.tone == null ? "" : ` tone-${e.tone}`);
 
 function toEvent(e: any, calendar?: string): CalEvent {
   return {
@@ -113,7 +119,7 @@ export async function listCalendars(): Promise<{ id: string; name: string; color
 export async function listEvents(from: Date, to: Date): Promise<CalEvent[]> {
   const cals = await listCalendars();
   const all = await Promise.all(
-    cals.slice(0, 12).map(async (c) => {
+    cals.slice(0, 12).map(async (c, i) => {
       const q = new URLSearchParams({
         timeMin: from.toISOString(),
         timeMax: to.toISOString(),
@@ -123,7 +129,7 @@ export async function listEvents(from: Date, to: Date): Promise<CalEvent[]> {
       });
       try {
         const j = await g(`${CAL}/calendars/${encodeURIComponent(c.id)}/events?${q}`);
-        return (j.items ?? []).filter((e: any) => e.status !== "cancelled").map((e: any) => toEvent(e, c.name));
+        return (j.items ?? []).filter((e: any) => e.status !== "cancelled").map((e: any) => ({ ...toEvent(e, c.name), tone: i % TONES }));
       } catch {
         return [];
       }
