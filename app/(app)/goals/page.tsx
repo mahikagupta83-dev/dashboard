@@ -1,3 +1,4 @@
+import { MoveButtons } from "@/components/MoveButtons";
 import { Progress } from "@/components/Charts";
 import { NotReady } from "@/components/NotReady";
 import { hasDatabase, sql } from "@/lib/db";
@@ -16,21 +17,20 @@ export default async function Goals() {
   return (
     <>
       <header>
-        <div className="label">Goals</div>
         <h1>Where you’re heading</h1>
       </header>
-      <p className="muted">Check in on a goal any time. You’ll also be nudged weekly, monthly and each quarter, and when a goal hasn’t moved for two weeks.</p>
+      <p className="muted">Check in on a goal any time. You’ll also be nudged each quarter, and when a goal hasn’t moved for two weeks. Use the arrows to put them in your own order.</p>
 
       {areas.map((a) => (
         <section key={a} className="stack">
           <h2>{a}</h2>
           <div className="grid">
-            {active.filter((g) => g.area === a).map((g, i) => {
+            {active.filter((g) => g.area === a).map((g, i, inArea) => {
               const mine = reviews.filter((r) => r.goal_id === g.id);
               const prompt = PROMPTS[(g.id + mine.length) % PROMPTS.length];
               return (
                 <article key={g.id} id={`goal-${g.id}`} className="card s6">
-                  <div className="card-head"><h3>{g.title}</h3>{g.due && <span className="small muted">by {niceDate(g.due, { day: "numeric", month: "short", year: "numeric" })}</span>}</div>
+                  <div className="card-head"><h3>{g.title}</h3><span className="row">{g.due && <span className="small muted">by {niceDate(g.due, { day: "numeric", month: "short", year: "numeric" })}</span>}<MoveButtons list="goals" id={g.id} name={g.title} first={i === 0} last={i === inArea.length - 1} /></span></div>
                   {g.why && <p className="small muted">{g.why}</p>}
                   {g.target ? (
                     <>

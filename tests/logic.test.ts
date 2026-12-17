@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { e1rm, isPersonalBest, nextTarget, progressByDay, rollingAverage, setsPerMuscle } from "../lib/fitness.ts";
 import { addDays, londonHour, quarterOf, weekStart, weekday } from "../lib/dates.ts";
 import { lastDayOfMonth, nudges } from "../lib/nudges.ts";
+import { moveInList } from "../lib/order.ts";
 import { readableAccent } from "../lib/theme.ts";
 import { alreadyOpen, findCopies } from "../lib/taskcopies.ts";
 import { energyBudget, forGrams, parseEstimate, parseProduct, parseSearch, shorterQueries } from "../lib/food.ts";
@@ -59,21 +60,29 @@ test("dates", () => {
   assert.equal(lastDayOfMonth("2027-02-10"), "2027-02-28");
 });
 
-test("nudges: weekly review on Sunday, quarter start, stale goal, weigh-in", () => {
+test("nudges: quarter start, stale goal, weigh-in", () => {
   const n = nudges({
     today: "2027-01-03",
     goals: [{ id: 1, title: "Read 24 books", updated: "2026-12-01", lastReview: null }],
-    journalKinds: [],
     lastWeighIn: null,
   });
   const keys = n.map((x) => x.key);
-  assert.ok(keys.includes("weekly"));
   assert.ok(keys.includes("quarter"));
   assert.ok(keys.includes("quarterly"));
   assert.ok(keys.includes("goal-1"));
   assert.ok(keys.includes("weigh"));
-  const quiet = nudges({ today: "2027-02-10", goals: [], journalKinds: [], quarterThemeSeen: "2027-Q1" });
+  const quiet = nudges({ today: "2027-02-10", goals: [], quarterThemeSeen: "2027-Q1" });
   assert.equal(quiet.length, 0);
+});
+
+test("nudges: no journal reviews, and the quarterly check opens Goals", () => {
+  const n = nudges({ today: "2027-01-31", goals: [], quarterThemeSeen: null });
+  const keys = n.map((x) => x.key);
+  assert.ok(!keys.includes("weekly") && !keys.includes("monthly"));
+  const n2 = nudges({ today: "2027-01-03", goals: [], quarterThemeSeen: null });
+  const q2 = n2.find((x) => x.key === "quarterly");
+  assert.equal(q2?.href, "/goals");
+  assert.ok([...n, ...n2].every((x) => !x.href.startsWith("/journal")));
 });
 
 test("accent colours are darkened until white text is readable", () => {
@@ -82,7 +91,7 @@ test("accent colours are darkened until white text is readable", () => {
 });
 
 import { isSealed, open, seal } from "../lib/secretbox.ts";
-import { paletteCss, SEASONS } from "../lib/theme.ts";
+import { paletteCss, SEASONS, textOn } from "../lib/theme.ts";
 
 test("Google keys are locked before saving", () => {
   const locked = seal("token-123", "test-secret");
@@ -98,8 +107,13 @@ test("Google keys are locked before saving", () => {
 test("only colour codes reach the page styles", () => {
   const bad = { ...SEASONS[4], accent: "red}</style><script>alert(1)</script>" };
   assert.ok(!paletteCss(bad).includes("script"));
-  assert.ok(paletteCss(SEASONS[4]).includes("#6E0F1F"));
-  assert.ok(paletteCss(SEASONS[4]).includes("--display:var(--font-q4)"));
+  assert.ok(paletteCss(SEASONS[4]).includes("--accent:#E2769E"));
+});
+
+test("text on the fill ink stays readable, whatever colour Pinterest gives", () => {
+  assert.equal(textOn("#E2769E", "#0B204F", "#FCEEF1"), "#0B204F"); // rose: deep blue text
+  assert.equal(textOn("#1A1A40", "#061B64", "#F8F5ED"), "#F8F5ED"); // a dark board colour: paper text
+  assert.match(paletteCss({ ...SEASONS[4], accent: "#1A1A40" }), /--on-accent:#FCEEF1/);
 });
 
 import { amount, isoDay, weightKg } from "../lib/healthsync.ts";
@@ -139,8 +153,10 @@ test("every season's colours are readable", () => {
     assert.ok(contrast(p.ink, p.ground) >= 7, `${p.name} text`);
     assert.ok(contrast(p.muted, p.ground) >= 4.5, `${p.name} muted text`);
     assert.ok(contrast(p.muted, p.card) >= 4.5, `${p.name} muted on cards`);
-    assert.ok(contrast("#FFFFFF", p.accent) >= 4.5, `${p.name} buttons`);
-    assert.ok(contrast(p.ink, p.pops[2]) >= 4.5, `${p.name} current page in menu`);
+    assert.ok(contrast(p.pops[3], p.accent) >= 4.5, `${p.name} text on the fill ink`);
+    assert.ok(contrast(p.ground, p.ink) >= 7, `${p.name} paper text on solid ink`);
+    assert.ok(contrast(p.ink, p.soft) >= 4.5, `${p.name} text on the light screen`);
+    assert.ok(contrast(p.muted, p.soft) >= 4.5, `${p.name} muted text on the light screen`);
   }
 });
 
@@ -288,4 +304,12 @@ test("workouts: Health Auto Export's format is understood", () => {
   assert.deepEqual([w[0].type, w[0].day, w[0].seconds, w[0].km, w[0].kcal, w[0].hr], ["Indoor Run", "2026-12-16", 931, 2.04, 122, 178]);
   assert.equal(w[1].km, 4.99);
   assert.deepEqual(fromAutoExport({ weight: 63 }), []);
+});
+
+test("reordering: up and down swap with the neighbour, ends stay put", () => {
+  assert.deepEqual(moveInList([1, 2, 3], 2, "up"), [2, 1, 3]);
+  assert.deepEqual(moveInList([1, 2, 3], 2, "down"), [1, 3, 2]);
+  assert.deepEqual(moveInList([1, 2, 3], 1, "up"), [1, 2, 3]);
+  assert.deepEqual(moveInList([1, 2, 3], 3, "down"), [1, 2, 3]);
+  assert.deepEqual(moveInList([1, 2, 3], 9, "up"), [1, 2, 3]);
 });

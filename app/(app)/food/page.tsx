@@ -82,8 +82,8 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <header>
-        <div className="label">Food · {niceDate(today)}</div>
         <h1>What did you eat?</h1>
+        <p className="sub">{niceDate(today)}</p>
       </header>
 
       <section className="card">

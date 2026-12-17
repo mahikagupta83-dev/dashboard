@@ -36,10 +36,32 @@ export function FoldCards() {
           btn.className = "fold link";
           btn.addEventListener("click", () => {
             const now = new Set(load());
-            if (now.has(key)) now.delete(key);
-            else now.add(key);
-            localStorage.setItem(STORE, JSON.stringify([...now]));
-            apply();
+            const closing = !now.has(key);
+            if (closing) now.add(key);
+            else now.delete(key);
+            const save = () => {
+              localStorage.setItem(STORE, JSON.stringify([...now]));
+              apply();
+            };
+            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return save();
+            // Glide the box to its new height instead of snapping. Closing keeps the contents
+            // showing while it shrinks, then folds them away; opening shows them, then grows.
+            const from = card.offsetHeight;
+            let to: number;
+            if (closing) {
+              card.classList.add("folded");
+              to = card.offsetHeight;
+              card.classList.remove("folded");
+            } else {
+              save();
+              to = card.offsetHeight;
+            }
+            card.style.overflow = "hidden";
+            const run = card.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 240, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+            run.onfinish = run.oncancel = () => {
+              card.style.overflow = "";
+              if (closing) save();
+            };
           });
           head.appendChild(btn);
         }

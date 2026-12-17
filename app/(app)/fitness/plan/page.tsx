@@ -14,7 +14,6 @@ export default async function Plan() {
     <>
       <header className="between" style={{ alignItems: "flex-end" }}>
         <div>
-          <div className="label">Fitness</div>
           <h1>Gym schedule</h1>
         </div>
         <div className="row">

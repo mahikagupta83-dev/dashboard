@@ -1,13 +1,12 @@
-import { addDays, quarterOf, weekday } from "./dates.ts";
+import { quarterOf } from "./dates.ts";
 
-// Gentle nudges: when to review goals, refresh mood boards, or look back. Pure logic, tested.
+// Gentle nudges: when to review goals, refresh mood boards, or weigh in. Pure logic, tested.
 
 export type Nudge = { key: string; title: string; body: string; href: string; action: string };
 
 type Inputs = {
   today: string;
   goals: { id: number; title: string; updated: string; lastReview: string | null }[];
-  journalKinds: { kind: string; day: string }[];
   boardsUpdated?: { name: string; updated: string | null }[];
   lastWeighIn?: string | null;
   quarterThemeSeen?: string | null; // e.g. "2026-Q4" once you've looked at the new palette
@@ -27,17 +26,6 @@ export function lastDayOfMonth(iso: string) {
 export function nudges(i: Inputs): Nudge[] {
   const out: Nudge[] = [];
   const t = i.today;
-  const doneSince = (kind: string, from: string) => i.journalKinds.some((j) => j.kind === kind && j.day >= from);
-
-  // Weekly review on Saturday or Sunday, unless done this week.
-  if (weekday(t) >= 5 && !doneSince("weekly", addDays(t, -weekday(t)))) {
-    out.push({ key: "weekly", title: "Weekly review", body: "Look back at your week, move unfinished tasks and pick 3 priorities.", href: "/journal?kind=weekly", action: "Start review" });
-  }
-  // Monthly review in the last 3 days of the month.
-  const end = lastDayOfMonth(t);
-  if (daysBetween(t, end) <= 2 && !doneSince("monthly", t.slice(0, 8) + "01")) {
-    out.push({ key: "monthly", title: "Monthly review", body: "Which goal are you proudest of? Which needs a new plan?", href: "/journal?kind=monthly", action: "Reflect" });
-  }
   // New quarter: new palette, fresh boards (first 14 days of a quarter).
   const q = quarterOf(t);
   const qKey = `${t.slice(0, 4)}-Q${q}`;
@@ -45,9 +33,7 @@ export function nudges(i: Inputs): Nudge[] {
   const qStart = `${t.slice(0, 4)}-${qStartMonth}-01`;
   if (daysBetween(qStart, t) < 14 && i.quarterThemeSeen !== qKey) {
     out.push({ key: "quarter", title: "New quarter, new palette", body: `Make a Pinterest board called “Theme · Q${q}” and refresh your mood boards to match.`, href: "/boards", action: "Refresh boards" });
-    if (!doneSince("quarterly", qStart)) {
-      out.push({ key: "quarterly", title: "Quarterly goal check", body: "Do these goals still feel like yours? What will you stop, start and keep?", href: "/journal?kind=quarterly", action: "Review goals" });
-    }
+    out.push({ key: "quarterly", title: "Quarterly goal check", body: "Do these goals still feel like yours? What will you stop, start and keep?", href: "/goals", action: "Review goals" });
   }
   // Goals that haven't moved in two weeks.
   for (const g of i.goals) {

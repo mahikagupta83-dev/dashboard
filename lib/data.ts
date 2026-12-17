@@ -44,7 +44,7 @@ export type Goal = { id: number; title: string; area: string; target: number | n
 export async function goals(status = "active"): Promise<Goal[]> {
   const s = await sql();
   const rows = await s`select g.*, (select max(created_at) from goal_reviews r where r.goal_id = g.id) as last_review
-                       from goals g where status = ${status} order by due nulls last, id`;
+                       from goals g where status = ${status} order by position, due nulls last, id`;
   return rows.map((g) => ({ ...g, target: num(g.target), current: Number(g.current), due: g.due ? iso(g.due) : null })) as Goal[];
 }
 
@@ -57,12 +57,7 @@ export async function books(): Promise<Book[]> {
   return rows.map((b) => ({ ...b, finished_on: b.finished_on ? iso(b.finished_on) : null })) as Book[];
 }
 
-// ---------------------------------------------------------------- journal & inbox
-export async function journal(limit = 30) {
-  const s = await sql();
-  const rows = await s`select * from journal order by day desc, id desc limit ${limit}`;
-  return rows.map((r) => ({ ...r, day: iso(r.day) })) as { id: number; day: string; kind: string; prompt: string; body: string }[];
-}
+// ---------------------------------------------------------------- inbox
 
 export async function inbox(includeDone = false) {
   const s = await sql();
@@ -89,7 +84,7 @@ export async function substackIdeas() {
     await setSetting("substack_seeded", true);
     for (const [title, notes] of STARTER_IDEAS) await s`insert into substack_ideas (title, notes, source, updated_at) values (${title}, ${notes}, 'example', now() - interval '1 minute')`;
   }
-  const rows = await s`select * from substack_ideas order by case status when 'drafting' then 0 when 'idea' then 1 else 2 end, updated_at desc`;
+  const rows = await s`select * from substack_ideas order by case status when 'drafting' then 0 when 'idea' then 1 else 2 end, position, updated_at desc`;
   return rows as unknown as { id: number; title: string; notes: string; status: string; link: string | null; source: string; updated_at: Date }[];
 }
 
@@ -101,7 +96,8 @@ export async function addSubstackIdea(text: string, source = "dashboard") {
   const s = await sql();
   const [dupe] = await s`select id from substack_ideas where lower(title) = lower(${title.trim().slice(0, 200)}) limit 1`;
   if (dupe) return;
-  await s`insert into substack_ideas (title, notes, source) values (${title.trim().slice(0, 200)}, ${rest.join("\n").trim().slice(0, 8000)}, ${source})`;
+  await s`insert into substack_ideas (title, notes, source, position) values (${title.trim().slice(0, 200)}, ${rest.join("\n").trim().slice(0, 8000)}, ${source},
+            (select coalesce(min(position), 0) - 1 from substack_ideas))`;
 }
 
 export async function addToInbox(source: string, body: string, kind = "note", externalId?: string) {

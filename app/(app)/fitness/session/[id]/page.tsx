@@ -42,8 +42,8 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
     <>
       <header className="between" style={{ alignItems: "flex-end" }}>
         <div>
-          <div className="label">{niceDate(s.day)}{s.finished ? " · finished" : ""}</div>
-          <h1 style={{ fontSize: "clamp(34px,5vw,56px)" }}>{s.title}</h1>
+          <h1 className="h1-small">{s.title}</h1>
+          <p className="sub">{niceDate(s.day)}{s.finished ? ", finished" : ""}</p>
         </div>
         <a className="btn ghost small" href="/fitness">Back</a>
       </header>

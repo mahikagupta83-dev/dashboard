@@ -1,7 +1,7 @@
 import { askClaude } from "@/lib/claude";
 import { getSetting, sql } from "@/lib/db";
 import { addDays, londonMidnight, niceDate, timeOf, todayISO, weekday } from "@/lib/dates";
-import { bodyweight, dayEnergy, goals, habitsWithLogs, inbox, journal, plan, sessions, watchWorkouts } from "@/lib/data";
+import { bodyweight, dayEnergy, goals, habitsWithLogs, inbox, plan, sessions, watchWorkouts } from "@/lib/data";
 import { checkEmailIn } from "@/lib/emailin";
 import { financeSummary, gbp } from "@/lib/finance";
 import { listBirthdays, listEvents, listTasks, searchMail } from "@/lib/google";
@@ -17,7 +17,7 @@ export async function gatherDay() {
   const tomorrow = addDays(today, 1);
   const from = londonMidnight(tomorrow);
   const to = londonMidnight(addDays(tomorrow, 1));
-  const [events, tasks, mail, bdays, planDays, weights, habits, goalList, notes, journalRows, finance, energy, done, watch] = await Promise.all([
+  const [events, tasks, mail, bdays, planDays, weights, habits, goalList, notes, finance, energy, done, watch] = await Promise.all([
     quiet(() => listEvents(from, to), []),
     quiet(() => listTasks(), []),
     quiet(() => searchMail("is:unread in:inbox category:primary newer_than:3d", 5), []),
@@ -27,7 +27,6 @@ export async function gatherDay() {
     quiet(() => habitsWithLogs(today, today), []),
     quiet(() => goals(), []),
     quiet(() => inbox(), []),
-    quiet(() => journal(60), []),
     financeSummary(),
     quiet(() => dayEnergy(today), null),
     quiet(() => sessions(3), []),
@@ -58,7 +57,6 @@ export async function gatherDay() {
     nudges: nudges({
       today,
       goals: goalList.map((g) => ({ id: g.id, title: g.title, updated: new Date(g.updated_at).toISOString(), lastReview: g.last_review ? new Date(g.last_review).toISOString() : null })),
-      journalKinds: journalRows.map((j) => ({ kind: j.kind, day: j.day })),
       lastWeighIn: weights[weights.length - 1]?.day ?? null,
     }).map((n) => `${n.title}: ${n.body}`),
     money: finance ? `${gbp(finance.left_to_spend)} left to spend in ${finance.month}` : null,

@@ -14,8 +14,8 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
     <>
       <header className="between" style={{ alignItems: "flex-end" }}>
         <div>
-          <div className="label">Google Tasks</div>
           <h1>To-dos and reminders</h1>
+          <p className="sub">From Google Tasks</p>
         </div>
         <a className="pill" href={showDone ? "/tasks" : "/tasks?done=1"}>{showDone ? "Hide done" : "Show done"}</a>
       </header>

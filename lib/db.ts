@@ -37,10 +37,6 @@ create table if not exists books (id serial primary key, title text not null, au
   cover_url text, pages int, current_page int not null default 0, status text not null default 'reading',
   rating int, notes text not null default '', finished_on date, created_at timestamptz default now());
 
-create table if not exists journal (id serial primary key, day date not null default current_date,
-  kind text not null default 'daily', prompt text not null default '', body text not null,
-  created_at timestamptz default now());
-
 create table if not exists substack_ideas (id serial primary key, title text not null, notes text not null default '',
   status text not null default 'idea', link text, source text not null default 'dashboard',
   created_at timestamptz default now(), updated_at timestamptz default now());
@@ -71,6 +67,10 @@ create table if not exists food_log (id serial primary key, day date not null, n
   brand text not null default '', grams numeric not null, kcal int not null, protein numeric,
   kcal100 int not null, protein100 numeric, created_at timestamptz default now());
 alter table food_log add column if not exists portion boolean not null default false;
+alter table goals add column if not exists position int not null default 0;
+-- 17 Dec: Journal removed at the owner's request, entries included (she confirmed a permanent delete).
+drop table if exists journal;
+alter table substack_ideas add column if not exists position int not null default 0;
 alter table food_log add column if not exists sent_to_health_at timestamptz;
 
 create table if not exists watch_workouts (start timestamptz not null, type text not null, day date not null,

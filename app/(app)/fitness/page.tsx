@@ -55,8 +55,8 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
     <>
       <header className="between" style={{ alignItems: "flex-end" }}>
         <div>
-          <div className="label">Fitness · {niceDate(today)}</div>
           <h1>{todayPlan ? `${todayPlan.title} day${todayPlan.focus ? `. ${todayPlan.focus} first.` : "."}` : "Rest day. Recover well."}</h1>
+          <p className="sub">{niceDate(today)}</p>
         </div>
         <div className="row">
           <a className="btn ghost" href="/fitness/plan">Edit gym schedule</a>
@@ -71,7 +71,7 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
 
       <section className="card" aria-label="Today's workout">
         <div className="card-head">
-          <span className="label">{todayPlan ? `Today · ${todayPlan.title}${todayPlan.focus ? `, ${todayPlan.focus}` : ""}` : "Today"}</span>
+          <span className="label">{todayPlan ? `Today: ${todayPlan.title}${todayPlan.focus ? `, ${todayPlan.focus}` : ""}` : "Today"}</span>
           {todayPlan && <span className="small muted">{todayPlan.time}</span>}
         </div>
         {todayPlan ? (
@@ -123,11 +123,11 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
           </div>
         )}
         {finishedToday ? (
-          <p className="small"><b>Marked as done.</b></p>
+          <p className="small marked"><b>Marked as done.</b></p>
         ) : todayPlan ? (
           <div className="row" style={{ flexWrap: "nowrap" }}>
             <form action={startSession} style={{ flex: 1 }}><button type="submit" className="big-btn">{openToday ? "Carry on" : "Start"}</button></form>
-            <form action={markDayDone} style={{ flex: 1 }}><button type="submit" className="ghost big-btn">Mark as done</button></form>
+            <form action={markDayDone} className="mark-done" style={{ flex: 1 }}><button type="submit" className="ghost big-btn">Mark as done</button></form>
           </div>
         ) : null}
       </section>
@@ -149,7 +149,7 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
       <div className="grid">
         <section className="card s7">
           <div className="card-head">
-            <span className="label">Progressive overload · {chosen}</span>
+            <span className="label">Progressive overload: {chosen}</span>
             <div className="row">
               {[["top", "Top set"], ["e1rm", "Est. 1RM"], ["volume", "Volume"]].map(([k, l]) => (
                 <a key={k} className="pill" aria-current={metric === k ? "true" : undefined} href={`/fitness?ex=${encodeURIComponent(chosen)}&metric=${k}`}>{l}</a>
@@ -186,13 +186,13 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
         </section>
 
         <section className="card s5">
-          <div className="card-head"><span className="label">Sets per muscle · this week</span><a href="/fitness/plan#targets">Targets</a></div>
+          <div className="card-head"><span className="label">Sets per muscle this week</span><a href="/fitness/plan#targets">Targets</a></div>
           <TargetBars rows={muscleRows} />
           {behind && <p className="small muted">{behind.label} is behind this week ({behind.value} of {behind.target} sets).</p>}
         </section>
 
         <section className="card s5" id="weight">
-          <div className="card-head"><span className="label">Bodyweight · 60 days</span><span className="small muted">Syncs with Apple Health</span></div>
+          <div className="card-head"><span className="label">Bodyweight, 60 days</span><span className="small muted">Syncs with Apple Health</span></div>
           {latest ? (
             <div className="row" style={{ alignItems: "baseline" }}>
               <span className="serif" style={{ fontSize: 30 }}>{latest.kg} kg</span>
@@ -210,7 +210,7 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
             ariaLabel="Daily bodyweight with a 7-day average line"
           />
           <form className="inline" action={logWeight}>
-            <label className="sr" htmlFor="kg">Today's weight in kg</label>
+            <label className="sr" htmlFor="kg">Today’s weight in kg</label>
             <input id="kg" name="kg" inputMode="decimal" placeholder="Today's weight (kg)" />
             <button type="submit" className="dark">Save</button>
           </form>
@@ -253,7 +253,7 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
         </section>
       </div>
       <section className="card" id="runs">
-        <div className="card-head"><span className="label">Runs · pace and speed</span>{bestRun && <span className="small">Best pace {fmtPace(paceSec(bestRun))}</span>}</div>
+        <div className="card-head"><span className="label">Runs: pace and speed</span>{bestRun && <span className="small">Best pace {fmtPace(paceSec(bestRun))}</span>}</div>
         {timedRuns.length > 1 && (
           <LineChart
             points={[...timedRuns].reverse().map((r) => ({ label: niceDate(r.day, { day: "numeric", month: "short" }), value: kmh(r)! }))}
@@ -291,7 +291,7 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
         </details>
       </section>
       <section className="card">
-        <div className="card-head"><span className="label">From your watch · last 2 weeks</span></div>
+        <div className="card-head"><span className="label">From your watch, last 2 weeks</span></div>
         {watch.length === 0 ? (
           <p className="muted small">Workouts you record on your Apple Watch appear here once your Health Shortcut sends them.</p>
         ) : (

@@ -1,8 +1,9 @@
+import { MoveButtons } from "@/components/MoveButtons";
 import { NotReady } from "@/components/NotReady";
 import { getSetting, hasDatabase } from "@/lib/db";
 import { addDays, niceDate, todayISO, WD, weekStart } from "@/lib/dates";
 import { habitsWithLogs, streak } from "@/lib/data";
-import { addHabit, archiveHabit, setHabitView, toggleHabit } from "../actions";
+import { addHabit, archiveHabit, editHabit, setHabitView, toggleHabit } from "../actions";
 
 const VIEWS = [
   ["ticks", "Checklist"],
@@ -37,8 +38,8 @@ export default async function Habits({ searchParams }: { searchParams: Promise<{
     <>
       <header className="between" style={{ alignItems: "flex-end" }}>
         <div>
-          <div className="label">Habits · week of {niceDate(ws, { day: "numeric", month: "long" })}</div>
           <h1>Little rituals</h1>
+          <p className="sub">Week of {niceDate(ws, { day: "numeric", month: "long" })}</p>
         </div>
         <div className="row">
           {VIEWS.map(([k, l]) => <a key={k} className="pill" aria-current={view === k ? "true" : undefined} href={`/habits?view=${k}`}>{l}</a>)}
@@ -103,13 +104,25 @@ export default async function Habits({ searchParams }: { searchParams: Promise<{
           </form>
         </section>
         <section className="card s6">
-          <h3>Remove a habit</h3>
-          <p className="small muted">Its history is kept, it just stops showing.</p>
-          <div className="row">
-            {habits.map((h) => (
-              <form key={h.id} action={archiveHabit}><input type="hidden" name="id" value={h.id} /><button className="ghost small" type="submit">Remove {h.name}</button></form>
+          <h3>Edit your habits</h3>
+          <p className="small muted">Change the words or the days per week, or use the arrows to reorder. Removing keeps its history, it just stops showing.</p>
+          {habits.length === 0 && <p className="muted">Nothing to edit yet.</p>}
+          <ul className="list">
+            {habits.map((h, n) => (
+              <li key={h.id} className="habit-edit">
+                <MoveButtons list="habits" id={h.id} name={h.name} first={n === 0} last={n === habits.length - 1} />
+                <form className="inline" action={editHabit}>
+                  <input type="hidden" name="id" value={h.id} />
+                  <label className="sr" htmlFor={`hn-${h.id}`}>Habit name</label>
+                  <input id={`hn-${h.id}`} name="name" defaultValue={h.name} required maxLength={80} />
+                  <label className="sr" htmlFor={`ht-${h.id}`}>Days per week</label>
+                  <input id={`ht-${h.id}`} name="target" type="number" min="1" max="7" inputMode="numeric" defaultValue={h.target_per_week} className="days" />
+                  <button type="submit" className="small">Save</button>
+                </form>
+                <form action={archiveHabit}><input type="hidden" name="id" value={h.id} /><button className="ghost small" type="submit" aria-label={`Remove ${h.name}`}>Remove</button></form>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       </div>
     </>

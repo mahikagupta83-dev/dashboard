@@ -27,7 +27,7 @@ export default async function Boards({ searchParams }: { searchParams: Promise<{
   if (!(await pinterestReady())) {
     return (
       <>
-        <header><div className="label">Mood boards</div><h1>Your boards, from Pinterest</h1></header>
+        <header className="page-head"><h1>Your boards, from Pinterest</h1></header>
         <section className="card">
           <p>Make and change your boards on Pinterest as usual. Once Pinterest is connected, they show up here as a big collage, a pin rotates on Today each day, and a board called “Theme · Q{q}” sets this quarter’s colours.</p>
           <p className="small"><a href="/settings#pinterest">Paste your board links in Settings</a> to connect them.</p>
@@ -55,7 +55,7 @@ export default async function Boards({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <header className="between" style={{ alignItems: "flex-end" }}>
-        <div><div className="label">Mood boards · from Pinterest</div><h1>{chosen?.name ?? "Your boards"}</h1></div>
+        <div className="page-head"><h1>{chosen?.name ?? "Your boards"}</h1><p className="sub">A mood board from Pinterest</p></div>
         {chosen && <a className="btn dark" href={chosen.link}>Open in Pinterest</a>}
       </header>
       <nav className="row" aria-label="Boards">
@@ -79,7 +79,7 @@ export default async function Boards({ searchParams }: { searchParams: Promise<{
         {pins.map((p, i) => (
           <Fragment key={p.id}>
             {i % 7 === 3 && quotes.length > 0 && (
-              <div key={`q${i}`} style={{ background: i % 2 ? "var(--accent)" : "var(--ink)", color: "#fff", padding: 20 }}>
+              <div key={`q${i}`} style={{ background: i % 2 ? "var(--accent)" : "var(--ink)", color: i % 2 ? "var(--on-accent)" : "var(--ground)", padding: 20 }}>
                 <span className="serif" style={{ fontSize: 26, lineHeight: 1.1 }}>{quotes[(i / 7 | 0) % quotes.length]}</span>
               </div>
             )}

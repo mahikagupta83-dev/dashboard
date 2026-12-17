@@ -34,7 +34,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   const email = (process.env.ALLOWED_EMAIL ?? "you@gmail.com").replace("@", "+dashboard@");
   return (
     <>
-      <header><div className="label">Everything you captured</div><h1>Tangled thoughts</h1></header>
+      <header className="page-head"><h1>Tangled thoughts</h1><p className="sub">Everything you captured</p></header>
       <section className="card soft">
         <p><b>Email anything to {email}</b> from your Gmail and it lands here, sorted into to-dos, reminders, events, research, ideas or notes. To-dos and reminders go straight into Google Tasks; everything else waits here until you sort it.</p>
         <p className="small muted">To choose the folder yourself, start the subject with <b>Research:</b>, <b>Note:</b>, <b>Idea:</b>, <b>Remind:</b> or <b>To-do:</b>. Start with <b>Substack:</b> and it goes straight to your <a href="/substack-ideas">Substack ideas</a>. Links you send can be tapped here.</p>

@@ -1,5 +1,5 @@
 import { addDays, londonMidnight, niceDate, timeOf, todayISO, WD, weekStart } from "@/lib/dates";
-import { listEvents, tryGoogle } from "@/lib/google";
+import { listEvents, tone, tryGoogle } from "@/lib/google";
 import { quickAddEvent } from "../actions";
 
 export default async function Calendar({ searchParams }: { searchParams: Promise<{ m?: string; view?: string; d?: string }> }) {
@@ -16,6 +16,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
   const range = view === "month" ? [gridStart, addDays(gridStart, 42)] : view === "week" ? [ws, addDays(ws, 7)] : [day, addDays(day, 1)];
   const events = await tryGoogle(() => listEvents(londonMidnight(range[0]), londonMidnight(range[1])));
   const list = events.data ?? [];
+  const calendars = [...new Map(list.filter((e) => e.calendar).map((e) => [e.calendar!, e])).values()];
   const on = (d: string) => list.filter((e) => (e.allDay ? e.start <= d && d < e.end : todayOfDate(e.start) === d));
   const prev = new Date(first + "T12:00:00Z"); prev.setUTCMonth(prev.getUTCMonth() - 1);
   const next = new Date(first + "T12:00:00Z"); next.setUTCMonth(next.getUTCMonth() + 1);
@@ -24,8 +25,8 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
     <>
       <header className="between" style={{ alignItems: "flex-end" }}>
         <div>
-          <div className="label">Google Calendar</div>
           <h1>{view === "month" ? niceDate(first, { month: "long", year: "numeric" }) : view === "week" ? `Week of ${niceDate(ws, { day: "numeric", month: "long" })}` : niceDate(day)}</h1>
+          <p className="sub">From Google Calendar</p>
         </div>
         <div className="row">
           <a className="pill" aria-current={view === "day" ? "true" : undefined} href={`/calendar?view=day&d=${day}`}>Day</a>
@@ -50,6 +51,11 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
         </div>
       </header>
       {events.error && <p className="error">{events.error}</p>}
+      {calendars.length > 1 && (
+        <ul className="cal-key" aria-label="Your calendars">
+          {calendars.map((e) => <li key={e.calendar} className={tone(e).trim()}>{e.calendar}</li>)}
+        </ul>
+      )}
 
       {view === "week" ? (
         <div className="wk" aria-label="Week">
@@ -62,7 +68,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
                   <div className="serif" style={{ fontSize: 26 }}>{Number(d.slice(8))}</div>
                 </a>
                 {evs.length === 0 && <span className="small muted">Free</span>}
-                {evs.map((e) => <a key={e.id + d} className="ev" href={e.link}><b>{e.allDay ? "All day" : timeOf(e.start)}</b> {e.title}</a>)}
+                {evs.map((e) => <a key={e.id + d} className={`ev${tone(e)}`} href={e.link}><b>{e.allDay ? "All day" : timeOf(e.start)}</b> {e.title}</a>)}
               </section>
             );
           })}
@@ -76,8 +82,8 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
               return (
                 <div key={d} className={`${d === today ? "today" : ""} ${evs.length ? "has" : ""}`} style={{ opacity: d.slice(0, 7) === month ? 1 : 0.45 }}>
                   <a href={`/calendar?view=day&d=${d}`} style={{ color: "inherit", textDecoration: "none", fontWeight: 600 }}>{Number(d.slice(8))}</a>
-                  {evs.slice(0, 3).map((e) => <a key={e.id + d} className="ev" href={e.link}>{e.allDay ? "" : timeOf(e.start) + " "}{e.title}</a>)}
-                  {evs.length > 3 && <span className="small muted">+{evs.length - 3} more</span>}
+                  {evs.slice(0, 3).map((e) => <a key={e.id + d} className={`ev${tone(e)}`} href={e.link}>{e.allDay ? "" : timeOf(e.start) + " "}{e.title}</a>)}
+                  {evs.length > 3 && <span className="small muted">and {evs.length - 3} more</span>}
                 </div>
               );
             })}
@@ -87,9 +93,9 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
         <section className="card">
           {list.length === 0 && <p className="muted">Nothing planned.</p>}
           {list.map((e) => (
-            <a key={e.id} className="event" href={e.link} style={{ textDecoration: "none", color: "inherit" }}>
+            <a key={e.id} className={`event${tone(e)}`} href={e.link} style={{ textDecoration: "none", color: "inherit" }}>
               <time>{e.allDay ? "All day" : timeOf(e.start)}</time>
-              <span>{e.title}{e.location ? <span className="muted"> · {e.location}</span> : null} <span className="small muted">· {e.calendar}</span></span>
+              <span>{e.title}{e.location ? <span className="muted">, {e.location}</span> : null} <span className="small muted">({e.calendar})</span></span>
             </a>
           ))}
         </section>
