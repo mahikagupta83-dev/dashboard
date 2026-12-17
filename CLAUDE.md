@@ -17,3 +17,10 @@
 ## Checking changes
 - `npm test`, then `npm run build` (set `NEXT_TELEMETRY_DISABLED=1`).
 - Pages need Google sign-in and the database to run, so say what was only build-checked.
+
+## Design skill (Hallmark)
+- `.claude/skills/hallmark` is Hallmark v2.0.0 (MIT, github.com/Nutlope/hallmark, commit 04977e1), copied
+  without its test fixtures. Use it only when the owner names it, e.g. `/hallmark audit app/(app)/page.tsx`.
+- `audit` only reports; never change files during an audit. A `redesign` needs the owner's yes on a file list first.
+- Its advice sits under the rules above: keep `lib/theme.ts` palettes, the calm light "Gallery" look,
+  no emoji, 44px touch targets. Hallmark's no-eyebrow and no-tracked-caps rules are welcome here.
