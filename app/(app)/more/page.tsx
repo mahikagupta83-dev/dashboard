@@ -11,7 +11,7 @@ export default function More() {
       <header><h1>Everything else</h1></header>
       <div className="grid">
         {links.map((n) => (
-          <a key={n.href} href={n.href} className="card s4" style={{ textDecoration: "none", color: "var(--ink)" }}>
+          <a key={n.href} href={n.href} className="card s4 tile" style={{ textDecoration: "none", color: "var(--ink)" }}>
             <span className="serif" style={{ fontSize: 20 }}>{n.label}</span>
           </a>
         ))}

@@ -1,5 +1,6 @@
 import { FoldCards } from "@/components/FoldCards";
 import { JotButton } from "@/components/JotButton";
+import { Motion } from "@/components/Motion";
 import { BottomNav, SideNav } from "@/components/Nav";
 import { requireUser } from "@/lib/session";
 
@@ -17,6 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <main className="main">{children}</main>
       <JotButton />
       <FoldCards />
+      <Motion />
       <BottomNav />
     </div>
   );

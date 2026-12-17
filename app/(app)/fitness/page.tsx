@@ -123,11 +123,11 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
           </div>
         )}
         {finishedToday ? (
-          <p className="small"><b>Marked as done.</b></p>
+          <p className="small marked"><b>Marked as done.</b></p>
         ) : todayPlan ? (
           <div className="row" style={{ flexWrap: "nowrap" }}>
             <form action={startSession} style={{ flex: 1 }}><button type="submit" className="big-btn">{openToday ? "Carry on" : "Start"}</button></form>
-            <form action={markDayDone} style={{ flex: 1 }}><button type="submit" className="ghost big-btn">Mark as done</button></form>
+            <form action={markDayDone} className="mark-done" style={{ flex: 1 }}><button type="submit" className="ghost big-btn">Mark as done</button></form>
           </div>
         ) : null}
       </section>

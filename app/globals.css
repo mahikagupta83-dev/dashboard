@@ -435,3 +435,52 @@ input,textarea,select{background:color-mix(in srgb,var(--card) 80%,var(--ground)
 .stepper .step { width: 44px !important; height: 44px !important; font-size: 22px !important; }
 .stepper-row input { flex: 1 1 auto; width: 100%; }
 .t-gym button:not(.ghost):not(.link):not(.hbtn) { background: var(--ground) !important; color: var(--ink) !important; }
+
+/* ---- Motion: small physical touches (genjutsu cast). Calm on purpose: no tilt, no glow, no new colours.
+   Easing everywhere is cubic-bezier(0.2, 0, 0, 1): quick start, soft landing. With Reduce Motion on,
+   nothing moves: tiles only change their shadow, and the rest is still. ---- */
+:root { --ease-settle: cubic-bezier(0.2, 0, 0, 1); }
+
+/* Tappable tiles (More page). Only whole-card links move, so a moving card always means "you can tap this". */
+.card.tile { transition: transform .18s var(--ease-settle), box-shadow .18s var(--ease-settle) !important; }
+@media (hover: hover) and (pointer: fine) {
+  .card.tile:hover { box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent), 0 24px 44px -24px color-mix(in srgb, var(--ink) 50%, transparent) !important; }
+}
+.card.tile:active { transition-duration: .09s !important; box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent), 0 8px 18px -14px color-mix(in srgb, var(--ink) 50%, transparent) !important; }
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) and (pointer: fine) { .card.tile:hover { transform: translateY(-2px); } }
+  .card.tile:active { transform: translateY(1px) scale(.985); }
+}
+.card.tile { -webkit-tap-highlight-color: transparent; }
+
+/* Kg and reps: the number sits in a window so it can roll like a counter (see Stepper.tsx). */
+.stepper-row .roll { flex: 1 1 auto; min-width: 0; overflow: hidden; border-radius: 14px; background: color-mix(in srgb, var(--card) 80%, var(--ground)); }
+.stepper-row .roll input { background: transparent !important; width: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Ticking a habit: the box fills from the centre with a tiny bounce. */
+  .hbtn.ticking { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; animation: tick-fill .26s var(--ease-settle); }
+  .hbtn.ticking::after { content: "✓"; }
+  @keyframes tick-fill { 0% { transform: scale(.82); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+
+  /* Finishing a to-do: a line draws through it, then it slides up and out. */
+  form.check > span:first-of-type { background: linear-gradient(currentColor, currentColor) 0 55% / 0 1.5px no-repeat; transition: background-size .2s var(--ease-settle), opacity .2s; }
+  form.check.finishing > .hbtn { background: var(--accent) !important; border-color: var(--accent) !important; animation: tick-fill .26s var(--ease-settle); }
+  form.check.finishing > span:first-of-type { background-size: 100% 1.5px; opacity: .55; }
+  form.check { transition: opacity .22s, transform .22s var(--ease-settle), max-height .24s var(--ease-settle), min-height .24s var(--ease-settle), margin .24s; max-height: 120px; }
+  form.check.leaving { opacity: 0; transform: translateY(-8px); max-height: 0; min-height: 0; margin-block: -6px 0; overflow: hidden; pointer-events: none; }
+
+  /* "Added" and "Saved" notes slide up gently, wait, then fade away (the note itself goes after 2.5 s). */
+  .jot .saved { animation: note-in-out 2.5s var(--ease-settle) both; }
+  .book-added { animation: note-in .24s var(--ease-settle) both; }
+  @keyframes note-in { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes note-in-out { 0% { opacity: 0; transform: translateY(8px); } 10%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+  /* Calories bar on Today: fills from empty when the page opens. */
+  main:has(.today-simple) .bar > span { transform-origin: left center; animation: bar-fill .6s var(--ease-settle) .1s both; }
+  @keyframes bar-fill { from { transform: scaleX(0); } }
+
+  /* Mark as done (Fitness): the confirmation settles in with a soft tick, once, right after you tap it. */
+  .marked.marked-now { animation: note-in .3s var(--ease-settle) both; }
+  .marked.marked-now::before { content: "✓"; display: inline-block; margin-right: 6px; color: var(--accent); font-weight: 700; animation: tick-fill .3s var(--ease-settle) .08s both; }
+}
