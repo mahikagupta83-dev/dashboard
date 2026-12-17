@@ -171,7 +171,7 @@ export default async function Today() {
             <p className="small"><b>Done today.</b> {trainedThisWeek} {trainedThisWeek === 1 ? "session" : "sessions"} this week.</p>
           ) : todayPlan ? (
             <form action={startSession}>
-              <button type="submit" style={{ width: "100%" }}>{openToday ? "Carry on" : cardioDay ? "Start" : "Start session"}</button>
+              <button type="submit" className="primary" style={{ width: "100%" }}>{openToday ? "Carry on" : cardioDay ? "Start" : "Start session"}</button>
             </form>
           ) : (
             <p className="small muted">{trainedThisWeek} {trainedThisWeek === 1 ? "session" : "sessions"} this week.</p>

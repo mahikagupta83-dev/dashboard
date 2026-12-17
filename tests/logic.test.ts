@@ -107,11 +107,11 @@ test("Google keys are locked before saving", () => {
 test("only colour codes reach the page styles", () => {
   const bad = { ...SEASONS[4], accent: "red}</style><script>alert(1)</script>" };
   assert.ok(!paletteCss(bad).includes("script"));
-  assert.ok(paletteCss(SEASONS[4]).includes("--accent:#FE419D"));
+  assert.ok(paletteCss(SEASONS[4]).includes("--accent:#E2769E"));
 });
 
 test("text on the fill ink stays readable, whatever colour Pinterest gives", () => {
-  assert.equal(textOn("#FE419D", "#061B64", "#F8F5ED"), "#061B64"); // pink: deep blue text
+  assert.equal(textOn("#E2769E", "#0B204F", "#F8F5ED"), "#0B204F"); // rose: deep blue text
   assert.equal(textOn("#1A1A40", "#061B64", "#F8F5ED"), "#F8F5ED"); // a dark board colour: paper text
   assert.match(paletteCss({ ...SEASONS[4], accent: "#1A1A40" }), /--on-accent:#F8F5ED/);
 });

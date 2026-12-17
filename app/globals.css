@@ -1,5 +1,5 @@
 /* Hallmark · theme: Riso (by request) · built: the project · redesign: restyle (layout kept, Today tiles restored on desktop)
- * critique: two drums and nothing else; the writing ink sets every word, the fill ink only fills; depth is overprint, not shadow
+ * critique: two muted drums and nothing else; rose kept to the main action, ticks, progress and one word; the writing ink sets every word, the fill ink only fills; depth is overprint, not shadow
  * floor: 0 FAIL by design (tokens, focus, reduced motion, 44px targets, no eyebrows or tracked caps) · v2.0.0
  * waive 38iii: one misregistered word in the Today greeting (the theme's signature, once a page) */
 
@@ -25,7 +25,7 @@
   --on-band: var(--ground);
   --on-band-soft: color-mix(in srgb, var(--ground) 78%, var(--ink));
   --focus: var(--ink);
-  --texture-opacity: .08;
+  --texture-opacity: .05;
 
   --face-body: var(--font-sans), ui-serif, Georgia, serif;
   --face-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
@@ -47,7 +47,7 @@ a { color: var(--ink); text-decoration-color: var(--accent); text-decoration-thi
 a:hover { text-decoration-thickness: 4px; }
 h1, h2, h3, .serif { font-family: var(--face-display); font-weight: 800; letter-spacing: -.025em; margin: 0; color: inherit; }
 h1, h2, h3 { text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
-h1 { font-size: clamp(40px, 6vw, 76px); line-height: .92; }
+h1 { font-size: clamp(38px, 5.5vw, 68px); line-height: .95; }
 h1.h1-small { font-size: clamp(32px, 5vw, 52px); }
 h2 { font-size: 26px; line-height: .98; }
 h3 { font-size: 20px; line-height: 1.05; }
@@ -66,7 +66,7 @@ b, strong { font-weight: 600; }
 /* The one misregistered word (Today's greeting): a copy in the fill ink sits a hair off, behind the blue. */
 .misreg { position: relative; display: inline-block; isolation: isolate; }
 .misreg::after { content: attr(data-text); position: absolute; inset: 0; z-index: -1; white-space: nowrap; pointer-events: none;
-  color: var(--accent); mix-blend-mode: multiply; transform: translate(2px, 3px); }
+  color: var(--accent); mix-blend-mode: multiply; transform: translate(1.5px, 2px); }
 
 /* Paper specks where the ink skips, on solid fills only (never under running text on the paper). */
 .grained { isolation: isolate; }
@@ -76,7 +76,7 @@ b, strong { font-weight: 600; }
 /* ------------------------------------------------------------------ shell */
 .shell { display: flex; min-height: 100dvh; }
 .side { width: 232px; flex-shrink: 0; position: sticky; top: 0; height: 100dvh; overflow-y: auto; padding: 28px 16px;
-  display: flex; flex-direction: column; gap: 4px; background: var(--surface); border-right: 1.5px solid var(--ink); }
+  display: flex; flex-direction: column; gap: 4px; background: var(--surface); border-right: 1px solid var(--rule); }
 .side .brand { font: 800 30px/1 var(--face-display); letter-spacing: -.025em; padding: 0 12px 24px; color: var(--ink); text-decoration: none; }
 .side a.nav { display: block; padding: 12px; border-radius: 2px; text-decoration: none; color: var(--ink); font-size: 15px;
   transition: background-color var(--dur-micro); }
@@ -90,7 +90,7 @@ b, strong { font-weight: 600; }
   .side { display: none; }
   .main { padding-top: max(20px, env(safe-area-inset-top)); overflow-x: clip; gap: 20px; }
   .bottom { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; padding: 4px 8px calc(8px + env(safe-area-inset-bottom));
-    background: var(--surface); border-top: 1.5px solid var(--ink); }
+    background: var(--surface); border-top: 1px solid var(--rule); }
   .bottom a { flex: 1; min-height: 48px; padding: 12px 0 8px; text-align: center; font-size: 13px; color: var(--muted); text-decoration: none; }
   .bottom a[aria-current="page"] { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; text-underline-offset: 6px; }
 }
@@ -130,7 +130,7 @@ header.between { flex-wrap: wrap; }
 
 /* ------------------------------------------------------------------ cards: framed on the stock, never shadowed */
 .card { position: relative; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 24px;
-  background: var(--surface); border: 1.5px solid var(--ink); border-radius: var(--radius-card); }
+  background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-card); }
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
 .card-head a { font-size: 14px; }
 .card.soft { background: var(--screen); border-color: transparent; }
@@ -144,7 +144,7 @@ header.between { flex-wrap: wrap; }
    Solid buttons print in the writing ink; the main action on a band prints in the fill ink.
    Pressed, a control drops 1px down and right, the way a sheet lands. */
 button, .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px;
-  font: 800 15px/1 var(--face-display); letter-spacing: -.005em; border: 1.5px solid var(--ink); border-radius: 2px;
+  font: 800 15px/1 var(--face-display); letter-spacing: -.005em; border: 1px solid var(--ink); border-radius: 2px;
   background: var(--ink); color: var(--on-ink); cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent;
   transition: background-color var(--dur-micro), color var(--dur-micro), transform var(--dur-micro) var(--ease-settle); }
 button:hover, .btn:hover { background: var(--deep); border-color: var(--deep); }
@@ -164,7 +164,7 @@ button.link:hover { background: none; text-decoration-thickness: 4px; }
 .hbtn.on, .hbtn.on:hover { background: var(--accent); border-color: var(--ink); color: var(--on-accent); }
 
 input, textarea, select { width: 100%; min-height: 48px; padding: 8px 12px; font: 16px var(--face-body); color: var(--ink);
-  background: var(--field); border: 1.5px solid var(--ink); border-radius: var(--radius-field); }
+  background: var(--field); border: 1px solid var(--muted); border-radius: var(--radius-field); }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 input:hover, textarea:hover, select:hover { background: color-mix(in srgb, var(--screen) 40%, var(--field)); }
 input:disabled, textarea:disabled, select:disabled { opacity: .5; cursor: not-allowed; }
@@ -179,7 +179,7 @@ form.inline input { flex: 1; min-width: 140px; }
 details > summary { cursor: pointer; color: var(--ink); font-size: 14px; min-height: 44px; display: flex; align-items: center;
   text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
-.pill { display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 2px; border: 1.5px solid var(--ink);
+.pill { display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 2px; border: 1px solid var(--ink);
   background: transparent; color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 500; transition: background-color var(--dur-micro); }
 .pill:hover { background: var(--screen); }
 .pill[aria-current="true"], .pill[aria-current="true"]:hover { background: var(--ink); color: var(--on-ink); }
@@ -270,16 +270,19 @@ table.t thead th { font-size: 13px; font-weight: 500; color: var(--muted); borde
 
 /* Gym and body: the one solid band of the writing ink, type knocked out to the paper, the fill ink on its buttons */
 .t-gym { background: var(--band); color: var(--on-band); border-color: var(--band); }
+.t-gym .bar > span { background: var(--accent); }
 .t-gym .card-head { border-bottom-color: color-mix(in srgb, var(--on-band) 30%, transparent); }
-.t-gym h2 { font-size: 48px; line-height: .92; }
+.t-gym h2 { font-size: 44px; line-height: .95; }
 .t-gym .label { color: var(--on-band-soft); }
 .t-gym a, .t-gym b, .t-gym h2, .t-gym li { color: var(--on-band); }
 .t-gym .muted, .t-gym .small { color: var(--on-band-soft); }
-.t-gym button:not(.ghost):not(.link):not(.hbtn), .t-gym .btn:not(.ghost) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.t-gym button:not(.ghost):not(.link):not(.hbtn):hover, .t-gym .btn:not(.ghost):hover { background: var(--screen-2); border-color: var(--screen-2); }
+.t-gym button:not(.ghost):not(.link):not(.hbtn), .t-gym .btn:not(.ghost) { background: var(--on-band); border-color: var(--on-band); color: var(--ink); }
+.t-gym button:not(.ghost):not(.link):not(.hbtn):hover, .t-gym .btn:not(.ghost):hover { background: var(--screen); border-color: var(--screen); }
+.t-gym button.primary:not(.ghost):not(.link):not(.hbtn), .t-gym .btn.primary:not(.ghost) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.t-gym button.primary:not(.ghost):not(.link):not(.hbtn):hover, .t-gym .btn.primary:not(.ghost):hover { background: var(--screen-2); border-color: var(--screen-2); }
 .t-gym .btn.ghost, .t-gym button.ghost { border-color: var(--on-band); color: var(--on-band); }
 .t-gym .btn.ghost:hover, .t-gym button.ghost:hover { background: color-mix(in srgb, var(--on-band) 12%, transparent); }
-.t-gym .chip { background: var(--accent); color: var(--on-accent); }
+.t-gym .chip { background: transparent; color: var(--on-band); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-band) 50%, transparent); }
 .t-gym input { background: var(--on-band); border-color: var(--on-band); }
 .t-gym form.inline input { min-width: 0; }
 .t-gym .bar { background: color-mix(in srgb, var(--on-band) 22%, transparent); }
@@ -289,19 +292,19 @@ table.t thead th { font-size: 13px; font-weight: 500; color: var(--muted); borde
 .gym-week > div { display: flex; flex-direction: column; overflow: hidden; padding: 4px 2px; text-align: center; font-size: 12px;
   border-radius: 1px; border: 1px solid color-mix(in srgb, var(--on-band) 35%, transparent); color: var(--on-band); }
 .gym-week > div span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gym-week > .done { background: var(--accent); border-color: var(--accent); }
-.gym-week > .done, .t-gym .gym-week > .done b { color: var(--on-accent); }
+.gym-week > .done { background: var(--on-band); border-color: var(--on-band); }
+.gym-week > .done, .t-gym .gym-week > .done b { color: var(--ink); }
 .gym-week > .now { border: 2px solid var(--on-band); }
 
 /* Pinterest pins: the picture prints in both drums */
-.pin { position: relative; min-height: 220px; overflow: hidden; border-radius: 2px; border: 1.5px solid var(--ink); background: var(--screen); }
+.pin { position: relative; min-height: 220px; overflow: hidden; border-radius: 2px; border: 1px solid var(--rule); background: var(--screen); }
 .pin a { display: block; height: 100%; color: var(--ink); text-decoration: none; }
 .pin img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.1); mix-blend-mode: multiply; }
 .pin a:has(img) { background: var(--screen-2); }
 .pin a:has(img)::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--ink); mix-blend-mode: lighten; pointer-events: none; }
 .pin .pin-tag { position: absolute; z-index: 3; left: 12px; bottom: 12px; padding: 4px 10px; border-radius: 1px; font-size: 13px; background: var(--ink); color: var(--on-ink); }
 .pin-empty { display: flex !important; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 8px; min-height: 220px; padding: 20px;
-  background: var(--screen-2); color: var(--ink) !important; }
+  background: var(--screen); color: var(--ink) !important; }
 .pin-empty .serif { font-size: 26px; line-height: .98; }
 .t-pin2 { min-height: 200px; }
 
@@ -392,19 +395,19 @@ table.t thead th { font-size: 13px; font-weight: 500; color: var(--muted); borde
    Thought bubble on a computer, + menu on the phone. Floating things lift on an offset pull of the fill ink. */
 .jot { position: fixed; right: 20px; bottom: 24px; z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
 .jot > button { width: 60px; height: 60px; padding: 0; border-radius: 2px; font-size: 28px; line-height: 1;
-  background: var(--accent); border-color: var(--ink); color: var(--on-accent); box-shadow: 4px 4px 0 var(--ink); }
-.jot > button:hover { background: var(--screen-2); border-color: var(--ink); }
+  background: var(--ink); border-color: var(--ink); color: var(--on-ink); box-shadow: 3px 3px 0 var(--accent); }
+.jot > button:hover { background: var(--deep); border-color: var(--deep); }
 .jot > .jot-plus { display: none; }
 .jot > .jot-plus, .jot > .jot-bubble { position: relative; z-index: 1; }
 .jot > button.jot-plus[aria-expanded="true"] { background: var(--surface); color: var(--ink); }
 .jot form { display: flex; flex-direction: column; gap: 12px; width: 360px; max-width: calc(100dvw - 40px); padding: 16px;
-  background: var(--surface); border: 1.5px solid var(--ink); border-radius: 2px; box-shadow: 6px 6px 0 var(--accent); }
+  background: var(--surface); border: 1.5px solid var(--ink); border-radius: 2px; box-shadow: 4px 4px 0 var(--screen-2); }
 .jot .saved { padding: 8px 16px; border-radius: 2px; font-size: 14px; background: var(--ink); color: var(--on-ink); }
 .jot .add-dim { position: fixed; inset: 0; z-index: -1; background: color-mix(in srgb, var(--ink) 40%, transparent); }
 .add-menu { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .add-menu > form { display: contents; }
 .jot .add-menu > button.ghost, .jot .add-menu > a.btn.ghost, .jot .add-menu > form > button.ghost {
-  min-height: 44px; padding: 0 20px; background: var(--surface); color: var(--ink); border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--accent); }
+  min-height: 44px; padding: 0 20px; background: var(--surface); color: var(--ink); border: 1.5px solid var(--ink); box-shadow: 2px 2px 0 var(--screen-2); }
 
 @media (max-width: 860px) {
   .jot { bottom: calc(76px + env(safe-area-inset-bottom)); right: 16px; }
