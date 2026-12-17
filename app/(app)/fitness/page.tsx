@@ -210,7 +210,7 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
             ariaLabel="Daily bodyweight with a 7-day average line"
           />
           <form className="inline" action={logWeight}>
-            <label className="sr" htmlFor="kg">Today's weight in kg</label>
+            <label className="sr" htmlFor="kg">Today’s weight in kg</label>
             <input id="kg" name="kg" inputMode="decimal" placeholder="Today's weight (kg)" />
             <button type="submit" className="dark">Save</button>
           </form>

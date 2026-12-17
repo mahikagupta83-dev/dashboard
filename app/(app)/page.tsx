@@ -185,7 +185,7 @@ export default async function Today() {
                 return (
                   <div key={d} className={`${trained.has(d) ? "done" : ""} ${d === today ? "now" : ""}`} title={p ? `${WD[i]}: ${p.title}` : `${WD[i]}: rest`}>
                     <b>{WD[i].slice(0, 1)}</b>
-                    <span>{trained.has(d) ? "✓" : p ? p.title.slice(0, 5) : "–"}</span>
+                    <span>{trained.has(d) ? "✓" : p ? p.title.slice(0, 5) : "Rest"}</span>
                   </div>
                 );
               })}
@@ -290,11 +290,11 @@ export default async function Today() {
                               <input type="hidden" name="day" value={d} />
                               <button type="submit" className={`hbtn${on ? " on" : ""}`} aria-pressed={on} aria-label={`${h.name} on ${niceDate(d)}`}>{on ? "✓" : ""}</button>
                             </form>
-                          ) : <span className="muted" aria-label="Later this week">–</span>}
+                          ) : <span className="sr">Later this week</span>}
                         </td>
                       );
                     })}
-                    <td className="small">{streaks[hi] > 0 ? `${streaks[hi]} days` : "–"}</td>
+                    <td className="small">{streaks[hi] > 0 ? `${streaks[hi]} days` : ""}</td>
                   </tr>
                 ))}
               </tbody>

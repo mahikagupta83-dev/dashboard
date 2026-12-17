@@ -28,7 +28,7 @@ export default async function Reading() {
               </li>
             ))}
           </ul>
-          <p className="small muted">Links open in the Substack app on your phone or iPad if it's installed.</p>
+          <p className="small muted">Links open in the Substack app on your phone or iPad if it’s installed.</p>
         </section>
         <section className="card s5">
           <div className="card-head"><span className="label">Music on Spotify</span><a href="/settings#spotify">Edit list</a></div>
