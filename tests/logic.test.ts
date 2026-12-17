@@ -111,9 +111,9 @@ test("only colour codes reach the page styles", () => {
 });
 
 test("text on the fill ink stays readable, whatever colour Pinterest gives", () => {
-  assert.equal(textOn("#E2769E", "#0B204F", "#F8F5ED"), "#0B204F"); // rose: deep blue text
+  assert.equal(textOn("#E2769E", "#0B204F", "#FCEEF1"), "#0B204F"); // rose: deep blue text
   assert.equal(textOn("#1A1A40", "#061B64", "#F8F5ED"), "#F8F5ED"); // a dark board colour: paper text
-  assert.match(paletteCss({ ...SEASONS[4], accent: "#1A1A40" }), /--on-accent:#F8F5ED/);
+  assert.match(paletteCss({ ...SEASONS[4], accent: "#1A1A40" }), /--on-accent:#FCEEF1/);
 });
 
 import { amount, isoDay, weightKg } from "../lib/healthsync.ts";

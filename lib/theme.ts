@@ -1,5 +1,5 @@
 // Riso look (chosen 17 Dec, from Hallmark's "Riso" theme, then softened at her ask: "a tiny bit less gaudy"):
-// uncoated stock printed from two muted drums.
+// tinted stock (pale pink this quarter, instead of cream) printed from two muted drums.
 // One ink writes every word (ink), the other fills (accent); where they cross they make a third colour.
 // The pair changes every quarter. A Pinterest board named "Theme · Q1" (Q2, Q3, Q4) can replace the fill ink.
 export type Palette = {
@@ -13,14 +13,14 @@ export type Palette = {
 };
 
 export const SEASONS: Record<1 | 2 | 3 | 4, Palette> = {
-  1: { name: "Federal blue and sunflower", ground: "#F8F5ED", card: "#F8F5ED", ink: "#173268", muted: "#42587F", line: "#C6D2E5", accent: "#EEC55E", soft: "#F8F2DC",
-       pops: ["#EEC55E", "#F1DDA1", "#F8F2DC", "#0D224A"], font: 1, quote: "Quiet start, loud dreams." },
-  2: { name: "Green and orange", ground: "#F8F5ED", card: "#F8F5ED", ink: "#0C5C3C", muted: "#406F56", line: "#C1D7CA", accent: "#EE8A54", soft: "#FDEAE0",
-       pops: ["#EE8A54", "#FBC8AC", "#FDEAE0", "#04321E"], font: 2, quote: "Plant it, then water it daily." },
-  3: { name: "Burgundy and aqua", ground: "#F8F5ED", card: "#F8F5ED", ink: "#6E202C", muted: "#864E53", line: "#E3CACB", accent: "#6ECCD1", soft: "#DCF4F5",
-       pops: ["#6ECCD1", "#A9E4E7", "#DCF4F5", "#451119"], font: 3, quote: "Long days, big plans." },
-  4: { name: "Blue and rose", ground: "#F8F5ED", card: "#F8F5ED", ink: "#1C3B7E", muted: "#455D8B", line: "#C7D1E5", accent: "#E2769E", soft: "#FCE9EE",
-       pops: ["#E2769E", "#F6C4D4", "#FCE9EE", "#0B204F"], font: 4, quote: "Finish the year in velvet." },
+  1: { name: "Federal blue and sunflower", ground: "#FBF5E4", card: "#FBF5E4", ink: "#173268", muted: "#42587F", line: "#C6D2E5", accent: "#EEC55E", soft: "#F5EACB",
+       pops: ["#EEC55E", "#F1DDA1", "#F5EACB", "#0D224A"], font: 1, quote: "Quiet start, loud dreams." },
+  2: { name: "Green and orange", ground: "#FCF0E9", card: "#FCF0E9", ink: "#0C5C3C", muted: "#34604A", line: "#C1D7CA", accent: "#EE8A54", soft: "#F9DDCD",
+       pops: ["#EE8A54", "#FBC8AC", "#F9DDCD", "#04321E"], font: 2, quote: "Plant it, then water it daily." },
+  3: { name: "Burgundy and aqua", ground: "#EEF8F8", card: "#EEF8F8", ink: "#6E202C", muted: "#864E53", line: "#E3CACB", accent: "#6ECCD1", soft: "#D3EFF0",
+       pops: ["#6ECCD1", "#A9E4E7", "#D3EFF0", "#451119"], font: 3, quote: "Long days, big plans." },
+  4: { name: "Blue and rose", ground: "#FCEEF1", card: "#FCEEF1", ink: "#1C3B7E", muted: "#455D8B", line: "#E8C9D3", accent: "#E2769E", soft: "#F7DCE4",
+       pops: ["#E2769E", "#F2BFCF", "#F7DCE4", "#0B204F"], font: 4, quote: "Finish the year in velvet." },
 };
 
 /** Relative luminance of a hex colour (0 = black, 1 = white). */
