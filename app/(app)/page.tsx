@@ -99,6 +99,7 @@ export default async function Today() {
   const trained = new Set([...recent, ...watch].filter((x) => x.day >= ws && x.day <= addDays(ws, 6)).map((x) => x.day));
   const trainedToday = trained.has(today);
   const openToday = recent.find((s) => s.day === today && !s.finished);
+  const chosenToday = recent.find((s) => s.day === today && s.title !== todayPlan?.title);
   const trainedThisWeek = trained.size;
   const openTasks = (tasks.data ?? []).filter((t) => !t.done);
   const dueTasks = openTasks.filter((t) => !t.due || t.due.slice(0, 10) <= today).slice(0, 8);
@@ -158,11 +159,12 @@ export default async function Today() {
 
         <section className="card t-gym grained" aria-label="Gym">
           <div className="card-head"><span className="label">Gym today</span><a href="/fitness">Progress</a></div>
-          <h2>{todayPlan ? todayPlan.title : "Rest day"}</h2>
-          {todayPlan?.focus && <div className="chip" style={{ alignSelf: "flex-start" }}>{todayPlan.focus}</div>}
+          <h2>{chosenToday ? chosenToday.title : todayPlan ? todayPlan.title : "Rest day"}</h2>
+          {chosenToday && todayPlan && <div className="small muted">Instead of {todayPlan.title}</div>}
+          {todayPlan?.focus && !chosenToday && <div className="chip" style={{ alignSelf: "flex-start" }}>{todayPlan.focus}</div>}
           {todayPlan && <div className="small muted desk-only">{todayPlan.time}, {todayPlan.minutes} min</div>}
-          {todayPlan && <div className="small muted phone-only">{todayPlan.exercises.join(", ")}</div>}
-          {todayPlan && <ol className="gym-list desk-only">{todayPlan.exercises.map((x) => <li key={x}>{x}</li>)}</ol>}
+          {todayPlan && !chosenToday && <div className="small muted phone-only">{todayPlan.exercises.join(", ")}</div>}
+          {todayPlan && !chosenToday && <ol className="gym-list desk-only">{todayPlan.exercises.map((x) => <li key={x}>{x}</li>)}</ol>}
           {watch.filter((w) => w.day === today).map((w) => (
             <div key={w.start} className="between small"><span>Done: {w.type.replace(" (logged here)", "")}</span>
               <b>{[w.km ? `${w.km} km` : "", fmtTime(w.seconds), paceSec(w) ? fmtPace(paceSec(w)!) : ""].filter(Boolean).join(", ")}</b></div>
@@ -171,11 +173,13 @@ export default async function Today() {
             <p className="small"><b>Done today.</b> {trainedThisWeek} {trainedThisWeek === 1 ? "session" : "sessions"} this week.</p>
           ) : todayPlan ? (
             <form action={startSession}>
+              {openToday && <input type="hidden" name="choice" value={openToday.title} />}
               <button type="submit" className="primary" style={{ width: "100%" }}>{openToday ? "Carry on" : cardioDay ? "Start" : "Start session"}</button>
             </form>
           ) : (
             <p className="small muted">{trainedThisWeek} {trainedThisWeek === 1 ? "session" : "sessions"} this week.</p>
           )}
+          <a className="small" href="/fitness/choose">{todayPlan ? "Do something else today" : "Pick a workout"}</a>
 
           <div className="desk-only stack">
             <div className="label">This week</div>

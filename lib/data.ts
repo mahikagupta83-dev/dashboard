@@ -184,7 +184,7 @@ export async function muscleTargets(): Promise<Record<string, number>> {
   return Object.fromEntries(rows.map((r) => [r.muscle, r.sets_per_week]));
 }
 
-export type Session = { id: number; day: string; title: string; focus: string; notes: string; finished: boolean };
+export type Session = { id: number; day: string; title: string; focus: string; notes: string; finished: boolean; exercises: string[] | null };
 
 export async function sessions(limit = 30): Promise<Session[]> {
   const s = await sql();

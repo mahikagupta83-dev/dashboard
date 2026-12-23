@@ -78,6 +78,7 @@ create table if not exists watch_workouts (start timestamptz not null, type text
 alter table watch_workouts add column if not exists seconds int;
 alter table watch_workouts add column if not exists km numeric;
 alter table watch_workouts add column if not exists hr int;
+alter table sessions add column if not exists exercises jsonb;
 
 create table if not exists sent_emails (day date primary key, sent_at timestamptz default now());
 `;

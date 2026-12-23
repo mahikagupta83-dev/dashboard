@@ -48,6 +48,8 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
   const doneToday = watch.filter((w) => w.day === today);
   const openToday = recent.find((s) => s.day === today && !s.finished);
   const finishedToday = recent.some((s) => s.day === today && s.finished);
+  // If you picked something else today, that's what this card is about.
+  const chosenToday = recent.find((s) => s.day === today && s.title !== todayPlan?.title);
   const weeksIn = Math.floor((Date.parse(todayISO()) - Date.parse(PLAN_UPDATE.version)) / (7 * 86400000));
   const advice = runAdvice(runList, weeksIn);
   const bestRun = timedRuns.reduce<null | (typeof timedRuns)[number]>((b, r) => (!b || paceSec(r)! < paceSec(b)! ? r : b), null);
@@ -71,10 +73,11 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
 
       <section className="card" aria-label="Today's workout">
         <div className="card-head">
-          <span className="label">{todayPlan ? `Today: ${todayPlan.title}${todayPlan.focus ? `, ${todayPlan.focus}` : ""}` : "Today"}</span>
-          {todayPlan && <span className="small muted">{todayPlan.time}</span>}
+          <span className="label">{chosenToday ? `Today: ${chosenToday.title}` : todayPlan ? `Today: ${todayPlan.title}${todayPlan.focus ? `, ${todayPlan.focus}` : ""}` : "Today"}</span>
+          <a className="small" href="/fitness/choose">Do something else</a>
         </div>
-        {todayPlan ? (
+        {chosenToday && todayPlan && <p className="small muted">Instead of {todayPlan.title}. <a href={`/fitness/session/${chosenToday.id}`}>Open it</a></p>}
+        {chosenToday ? null : todayPlan ? (
           <div className="scroll-x">
             <table className="t">
               <thead><tr><th scope="col" style={{ width: "40%" }}>Exercise</th><th scope="col" style={{ width: "25%" }}>Last time</th><th scope="col" style={{ width: "35%" }}>Aim for</th></tr></thead>
@@ -124,12 +127,14 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
         )}
         {finishedToday ? (
           <p className="small marked"><b>Marked as done.</b></p>
-        ) : todayPlan ? (
+        ) : todayPlan || openToday ? (
           <div className="row" style={{ flexWrap: "nowrap" }}>
-            <form action={startSession} style={{ flex: 1 }}><button type="submit" className="big-btn">{openToday ? "Carry on" : "Start"}</button></form>
+            <form action={startSession} style={{ flex: 1 }}>{openToday && <input type="hidden" name="choice" value={openToday.title} />}<button type="submit" className="big-btn">{openToday ? "Carry on" : "Start"}</button></form>
             <form action={markDayDone} className="mark-done" style={{ flex: 1 }}><button type="submit" className="ghost big-btn">Mark as done</button></form>
           </div>
-        ) : null}
+        ) : (
+          <a className="btn big-btn" href="/fitness/choose">Pick a workout</a>
+        )}
       </section>
 
       <section aria-label="This week's gym schedule" className="week">

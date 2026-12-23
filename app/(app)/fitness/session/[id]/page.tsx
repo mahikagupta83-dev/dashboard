@@ -5,20 +5,23 @@ import { niceDate, weekday } from "@/lib/dates";
 import { exercises, lastTime, plan, runs, session as getSession, watchWorkouts } from "@/lib/data";
 import { nextTarget, PLAN_UPDATE } from "@/lib/fitness";
 import { cardioRow, fmtPace, fmtTime, isCardio, kmh, matchesCardio, paceSec } from "@/lib/runs";
-import { deleteSet, finishSession, logCardio, logSet } from "../../../actions";
+import { deleteSet, editSessionExercises, finishSession, logCardio, logSet } from "../../../actions";
 
 /** The gym screen: one exercise at a time, big buttons, numbers filled in from last time. */
-export default async function SessionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ add?: string; i?: string }> }) {
+export default async function SessionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ i?: string; pick?: string }> }) {
   const { id } = await params;
-  const { add, i } = await searchParams;
+  const { i, pick } = await searchParams;
   const s = await getSession(Number(id));
   if (!s) notFound();
   const [planDays, exs, watch, runList] = await Promise.all([plan(), exercises(), watchWorkouts(3), runs(180)]);
-  const p =
-    planDays.find((d) => d.title === s.title && d.focus === s.focus) ??
-    planDays.find((d) => d.weekday === weekday(s.day) && d.title === s.title) ??
-    (s.sets.length ? undefined : planDays.find((d) => d.weekday === weekday(s.day)));
-  const names = [...new Set([...(p?.exercises ?? []), ...s.sets.map((x) => x.exercise), ...(add ? [add] : [])])];
+  // Sessions keep their own exercise list once chosen or edited; older ones fall back to the plan.
+  const p = Array.isArray(s.exercises)
+    ? null
+    : planDays.find((d) => d.title === s.title && d.focus === s.focus) ??
+      planDays.find((d) => d.weekday === weekday(s.day) && d.title === s.title) ??
+      (s.sets.length ? undefined : planDays.find((d) => d.weekday === weekday(s.day)));
+  const names = [...new Set([...(Array.isArray(s.exercises) ? s.exercises : p?.exercises ?? []), ...s.sets.map((x) => x.exercise)])];
+  const listJson = JSON.stringify(names);
   const muscleOf = Object.fromEntries(exs.map((e) => [e.name, e.muscle]));
   const cardio = (n: string) => isCardio(n, muscleOf[n]);
   const doneToday = watch.filter((w) => w.day === s.day);
@@ -26,7 +29,7 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
   const isDone = (n: string) => (cardio(n) ? recordedFor(n).length > 0 : s.sets.some((x) => x.exercise === n));
 
   // Which exercise is on screen: the one asked for, else the first not done yet.
-  const asked = i !== undefined ? Number(i) : add ? names.indexOf(add) : -1;
+  const asked = i !== undefined ? Number(i) : -1;
   const at = asked >= 0 && asked < names.length ? asked : Math.max(0, names.findIndex((n) => !isDone(n)));
   const n = names[at];
   const href = (k: number) => `/fitness/session/${s.id}?i=${k}`;
@@ -45,7 +48,10 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
           <h1 className="h1-small">{s.title}</h1>
           <p className="sub">{niceDate(s.day)}{s.finished ? ", finished" : ""}</p>
         </div>
-        <a className="btn ghost small" href="/fitness">Back</a>
+        <div className="row">
+          <a className="btn ghost small" href="/fitness/choose">Change workout</a>
+          <a className="btn ghost small" href="/fitness">Back</a>
+        </div>
       </header>
 
       {names.length > 1 && (
@@ -126,7 +132,16 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
         </section>
       )}
 
-      {!n && <section className="card"><p>No exercises on this day. Add one below.</p></section>}
+      {n && !isDone(n) && (
+        <form action={editSessionExercises} className="ex-skip">
+          <input type="hidden" name="session" value={s.id} />
+          <input type="hidden" name="list" value={listJson} />
+          <input type="hidden" name="remove" value={n} />
+          <button type="submit" className="link">Not doing {n} today: remove it</button>
+        </form>
+      )}
+
+      {!n && <section className="card"><p>No exercises yet. Add the first one below, then keep adding as you go.</p></section>}
 
       <div className="session-foot row" style={{ flexWrap: "nowrap" }}>
         {nextName ? (
@@ -138,15 +153,18 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
         </form>
       </div>
 
-      <details className="card">
-        <summary>Add another exercise</summary>
-        <form className="inline" action={`/fitness/session/${s.id}`}>
+      <details className="card" open={!n || pick === "1"}>
+        <summary>Add an exercise</summary>
+        <form action={editSessionExercises} className="add-ex-row" style={{ marginTop: 10 }}>
+          <input type="hidden" name="session" value={s.id} />
+          <input type="hidden" name="list" value={listJson} />
           <label className="sr" htmlFor="add">Exercise</label>
           <select id="add" name="add">
             {exs.filter((e) => !names.includes(e.name)).map((e) => <option key={e.id}>{e.name}</option>)}
           </select>
-          <button className="ghost" type="submit">Add</button>
+          <button type="submit">Add</button>
         </form>
+        <p className="small muted">Not in the list? Add it on <a href="/fitness/plan#exercises">the gym schedule page</a>.</p>
       </details>
     </>
   );

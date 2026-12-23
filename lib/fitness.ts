@@ -130,3 +130,45 @@ export function isPersonalBest(point: SessionPoint, history: SessionPoint[]): bo
   const before = history.filter((h) => h.day < point.day);
   return before.length > 0 && point.e1rm > Math.max(...before.map((h) => h.e1rm));
 }
+
+/** Ready-made sessions for days you fancy something else. Exercise names match the exercise list. */
+export const QUICK_SESSIONS: { title: string; focus: string; exercises: string[] }[] = [
+  { title: "Quick upper body", focus: "About 30 min", exercises: ["Dumbbell bench press", "Lat pulldown", "Shoulder press", "Seated cable row", "Bicep curl", "Tricep pushdown"] },
+  { title: "Quick lower body", focus: "About 30 min", exercises: ["Goblet squat", "Romanian deadlift", "Hip thrust", "Walking lunge"] },
+  { title: "Full body", focus: "About 40 min", exercises: ["Goblet squat", "Dumbbell bench press", "Lat pulldown", "Hip thrust", "Plank"] },
+];
+export const BUILD_OWN = "My workout";
+
+export type WorkoutChoice = { title: string; focus: string; exercises: string[]; kind: "today" | "plan" | "quick" | "own" };
+
+/** What you can do today: today's plan first, then your other planned sessions, then quick ones, then "build my own".
+ *  Same-named sessions appear once. Pure, so it's tested. */
+export function workoutChoices(planDays: { weekday: number; title: string; focus: string; exercises: string[] }[], todayWeekday: number): WorkoutChoice[] {
+  const out: WorkoutChoice[] = [];
+  const seen = new Set<string>();
+  const add = (c: WorkoutChoice) => {
+    const key = c.title.trim().toLowerCase();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    out.push(c);
+  };
+  const today = planDays.find((d) => d.weekday === todayWeekday);
+  if (today) add({ title: today.title, focus: today.focus, exercises: [...today.exercises], kind: "today" });
+  for (let k = 1; k <= 7; k++) {
+    const d = planDays.find((x) => x.weekday === (todayWeekday + k) % 7);
+    if (d) add({ title: d.title, focus: d.focus, exercises: [...d.exercises], kind: "plan" });
+  }
+  for (const q of QUICK_SESSIONS) add({ ...q, exercises: [...q.exercises], kind: "quick" });
+  add({ title: BUILD_OWN, focus: "Pick your own exercises", exercises: [], kind: "own" });
+  return out;
+}
+
+/** A session's exercise list after skipping or adding one: no blanks, no repeats, at most 30. */
+export function editExerciseList(list: unknown, change: { remove?: string; add?: string }): string[] {
+  const base = (Array.isArray(list) ? list : []).filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, 60)).filter(Boolean);
+  let out = [...new Set(base)];
+  if (change.remove) out = out.filter((x) => x !== change.remove);
+  const a = change.add?.trim().slice(0, 60);
+  if (a && !out.includes(a)) out.push(a);
+  return out.slice(0, 30);
+}

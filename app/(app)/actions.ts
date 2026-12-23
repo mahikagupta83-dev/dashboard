@@ -11,6 +11,7 @@ import { parseDuration } from "@/lib/runs";
 import { setSetting, sql } from "@/lib/db";
 import { boardUrl } from "@/lib/pinterest";
 import { addDays, todayISO, weekday } from "@/lib/dates";
+import { editExerciseList, workoutChoices } from "@/lib/fitness";
 import { addTask, createEvent, deleteEvent, deleteTask, listTasks, setTaskDone, updateEvent } from "@/lib/google";
 import { alreadyOpen, findCopies } from "@/lib/taskcopies";
 import { forGrams } from "@/lib/food";
@@ -326,15 +327,43 @@ export async function quickAddEvent(f: FormData) {
 export async function startSession(f: FormData) {
   await guard();
   const s = await sql();
-  const day = str(f, "day") || todayISO();
-  const wd = weekday(day);
-  const [plan] = await s`select * from plan_days where weekday = ${wd}`;
-  const title = str(f, "title") || plan?.title || "Workout";
-  const focus = str(f, "focus") || plan?.focus || "";
-  // Tapping Start twice (or on two devices) carries on today's open session instead of making a second one.
-  const [open] = await s`select id from sessions where day = ${day} and title = ${title} and not finished order by id desc limit 1`;
-  const [row] = open ? [open] : await s`insert into sessions (day, title, focus) values (${day}, ${title}, ${focus}) returning id`;
-  redirect(`/fitness/session/${row.id}`);
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(str(f, "day")) ? str(f, "day") : todayISO();
+  const planDays = (await s`select * from plan_days order by weekday`) as unknown as { weekday: number; title: string; focus: string; exercises: string[] }[];
+  const choices = workoutChoices(planDays, weekday(day));
+  // A chosen session ("Quick upper body", another day's plan…) or, with nothing chosen, today's plan.
+  const asked = str(f, "choice");
+  const pick = choices.find((c) => c.title === asked) ?? choices.find((c) => c.kind === "today");
+  const title = pick?.title || "Workout";
+  const focus = pick?.focus ?? "";
+  const list = editExerciseList(pick?.exercises ?? [], {});
+  // Tapping Start twice carries on today's open session. Changing your mind before logging anything
+  // swaps that session over rather than leaving an empty one behind.
+  const [same] = await s`select id from sessions where day = ${day} and title = ${title} and not finished order by id desc limit 1`;
+  if (same) redirect(`/fitness/session/${same.id}`);
+  const [empty] = await s`select id from sessions where day = ${day} and not finished
+                          and not exists (select 1 from sets where sets.session_id = sessions.id) order by id desc limit 1`;
+  const [row] = empty
+    ? await s`update sessions set title = ${title}, focus = ${focus}, exercises = ${s.json(list)} where id = ${empty.id} returning id`
+    : await s`insert into sessions (day, title, focus, exercises) values (${day}, ${title}, ${focus}, ${s.json(list)}) returning id`;
+  done("/fitness");
+  redirect(`/fitness/session/${row.id}${list.length ? "" : "?pick=1"}`);
+}
+
+/** Skip an exercise in a session, or add one. The page sends the list it shows, so plan-made sessions work too. */
+export async function editSessionExercises(f: FormData) {
+  await guard();
+  const s = await sql();
+  const id = Number(f.get("session"));
+  if (!Number.isInteger(id)) return;
+  let shown: unknown = [];
+  try { shown = JSON.parse(str(f, "list") || "[]"); } catch { shown = []; }
+  const remove = str(f, "remove") || undefined;
+  const add = str(f, "add") || undefined;
+  const list = editExerciseList(shown, { remove, add });
+  await s`update sessions set exercises = ${s.json(list)} where id = ${id}`;
+  done("/fitness", `/fitness/session/${id}`);
+  const at = add ? list.indexOf(add.trim()) : -1;
+  redirect(`/fitness/session/${id}${at >= 0 ? `?i=${at}` : ""}`);
 }
 
 /** "I did today's workout": finishes today's session, making one if needed, so the day counts as trained. */

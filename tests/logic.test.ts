@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { e1rm, isPersonalBest, nextTarget, progressByDay, rollingAverage, setsPerMuscle } from "../lib/fitness.ts";
+import { BUILD_OWN, e1rm, editExerciseList, isPersonalBest, nextTarget, progressByDay, QUICK_SESSIONS, rollingAverage, setsPerMuscle, STARTER_EXERCISES, workoutChoices, PLAN_UPDATE } from "../lib/fitness.ts";
 import { addDays, londonHour, quarterOf, weekStart, weekday } from "../lib/dates.ts";
 import { lastDayOfMonth, nudges } from "../lib/nudges.ts";
 import { moveInList } from "../lib/order.ts";
@@ -312,4 +312,32 @@ test("reordering: up and down swap with the neighbour, ends stay put", () => {
   assert.deepEqual(moveInList([1, 2, 3], 1, "up"), [1, 2, 3]);
   assert.deepEqual(moveInList([1, 2, 3], 3, "down"), [1, 2, 3]);
   assert.deepEqual(moveInList([1, 2, 3], 9, "up"), [1, 2, 3]);
+});
+
+test("workout choices: today's plan first, then the rest of the week, quick ones and build-your-own", () => {
+  const plan = [
+    { weekday: 2, title: "Indoor 5k", focus: "Easy", exercises: ["Run"] },
+    { weekday: 3, title: "Pull", focus: "", exercises: ["Lat pulldown"] },
+    { weekday: 0, title: "Push", focus: "", exercises: ["Bench press"] },
+    { weekday: 6, title: "Pull", focus: "", exercises: ["Seated cable row"] },
+  ];
+  const c = workoutChoices(plan, 2);
+  assert.deepEqual(c.map((x) => x.title), ["Indoor 5k", "Pull", "Push", ...QUICK_SESSIONS.map((q) => q.title), BUILD_OWN]);
+  assert.equal(c[0].kind, "today");
+  assert.equal(c.at(-1)!.exercises.length, 0);
+  c[1].exercises.push("x"); // a copy, so the plan isn't changed by accident
+  assert.deepEqual(plan[1].exercises, ["Lat pulldown"]);
+  assert.equal(workoutChoices([], 1)[0].title, QUICK_SESSIONS[0].title);
+});
+
+test("quick sessions only use exercises that exist", () => {
+  const known = new Set([...STARTER_EXERCISES.map((e) => e.name), ...PLAN_UPDATE.exercises.map((e) => e.name)]);
+  for (const q of QUICK_SESSIONS) for (const e of q.exercises) assert.ok(known.has(e), e);
+});
+
+test("editing a session's exercises: skip, add, no repeats", () => {
+  assert.deepEqual(editExerciseList(["A", "B", "A", " ", 5], { remove: "B" }), ["A"]);
+  assert.deepEqual(editExerciseList(["A"], { add: "C" }), ["A", "C"]);
+  assert.deepEqual(editExerciseList(["A"], { add: "A" }), ["A"]);
+  assert.deepEqual(editExerciseList(null, { add: "Run" }), ["Run"]);
 });

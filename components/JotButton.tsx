@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { addFoodManual, addInboxNote, logWeight, quickAddTask, startSession } from "@/app/(app)/actions";
+import { addFoodManual, addInboxNote, logWeight, quickAddTask } from "@/app/(app)/actions";
 
 /** The round "+" button on every page: jot a note into Tangled thoughts without leaving the page. */
 const ADD = [
@@ -81,7 +81,7 @@ export function JotButton() {
           <button type="button" className="ghost" onClick={() => show("todo")}>To-do</button>
           <button type="button" className="ghost" onClick={() => show("kcal")}>Calories</button>
           <button type="button" className="ghost" onClick={() => show("weight")}>Weight</button>
-          <form action={startSession}><button type="submit" className="ghost">Start gym session</button></form>
+          <a className="btn ghost" href="/fitness/choose" onClick={() => setMenu(false)}>Gym session</a>
           <button type="button" className="ghost" onClick={() => show("thought")}>Tangled thoughts</button>
           {ADD.map((a) => <a key={a.href + a.label} className="btn ghost" href={a.href} onClick={() => setMenu(false)}>{a.label}</a>)}
         </nav>
