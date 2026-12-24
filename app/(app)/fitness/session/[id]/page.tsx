@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
 
+import { MachinePhoto } from "@/components/MachinePhoto";
 import { Stepper } from "@/components/Stepper";
 import { niceDate, weekday } from "@/lib/dates";
 import { exercises, lastTime, plan, runs, session as getSession, watchWorkouts } from "@/lib/data";
-import { nextTarget, PLAN_UPDATE } from "@/lib/fitness";
+import { nextTarget, PLAN_UPDATE, SETS_TARGET } from "@/lib/fitness";
 import { cardioRow, fmtPace, fmtTime, isCardio, kmh, matchesCardio, paceSec } from "@/lib/runs";
 import { deleteSet, editSessionExercises, finishSession, logCardio, logSet } from "../../../actions";
 
@@ -26,7 +27,8 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
   const cardio = (n: string) => isCardio(n, muscleOf[n]);
   const doneToday = watch.filter((w) => w.day === s.day);
   const recordedFor = (n: string) => doneToday.filter((w) => matchesCardio(n, w.type));
-  const isDone = (n: string) => (cardio(n) ? recordedFor(n).length > 0 : s.sets.some((x) => x.exercise === n));
+  const setsOf = (n: string) => s.sets.filter((x) => x.exercise === n).length;
+  const isDone = (n: string) => (cardio(n) ? recordedFor(n).length > 0 : setsOf(n) >= SETS_TARGET);
 
   // Which exercise is on screen: the one asked for, else the first not done yet.
   const asked = i !== undefined ? Number(i) : -1;
@@ -58,7 +60,7 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
         <nav className="ex-tabs" aria-label="Exercises">
           {names.map((x, k) => (
             <a key={x} href={href(k)} className={`pill${isDone(x) ? " done-ex" : ""}`} aria-current={k === at ? "true" : undefined}>
-              {isDone(x) ? "✓ " : ""}{x}
+              {isDone(x) ? "✓ " : ""}{x}{!cardio(x) && setsOf(x) > 0 && !isDone(x) ? ` (${setsOf(x)}/${SETS_TARGET})` : ""}
             </a>
           ))}
         </nav>
@@ -105,7 +107,7 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
 
       {n && !cardio(n) && (
         <section className="card">
-          <div className="card-head"><h2>{n}</h2>{mine.length > 0 && <span className="chip">{mine.length} {mine.length === 1 ? "set" : "sets"} done</span>}</div>
+          <div className="card-head"><h2>{n}</h2>{mine.length > 0 && <span className="chip">{mine.length} of {SETS_TARGET} sets</span>}</div>
           <p className="small muted">
             {last ? `Last time ${last.map((x) => `${x.kg}×${x.reps}`).join(", ")}. ${target?.note ?? ""}` : "First time: pick a weight you can do 8 to 10 good reps with."}
           </p>
@@ -123,14 +125,17 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
           <form action={logSet} className="stack">
             <input type="hidden" name="session" value={s.id} />
             <input type="hidden" name="exercise" value={n} />
+            <input type="hidden" name="i" value={at} />
             <div className="steppers">
               <Stepper id="kg" name="kg" label="Weight" unit="kg" decimal step={2.5} defaultValue={lastSet?.kg ?? target?.kg ?? last?.[0]?.kg ?? ""} />
               <Stepper id="reps" name="reps" label="Reps" unit="reps" step={1} defaultValue={lastSet?.reps ?? last?.[0]?.reps ?? 10} />
             </div>
-            <button type="submit" className="big-btn">Done set {mine.length + 1}</button>
+            <button type="submit" className={mine.length >= SETS_TARGET ? "ghost big-btn" : "big-btn"}>{mine.length >= SETS_TARGET ? `Extra set (${mine.length + 1})` : `Done set ${mine.length + 1} of ${SETS_TARGET}`}</button>
           </form>
         </section>
       )}
+
+      <MachinePhoto session={s.id} list={listJson} current={n && setsOf(n) === 0 && !isDone(n) ? n : ""} />
 
       {n && !isDone(n) && (
         <form action={editSessionExercises} className="ex-skip">
@@ -145,7 +150,7 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
 
       <div className="session-foot row" style={{ flexWrap: "nowrap" }}>
         {nextName ? (
-          <a className="btn ghost big-btn" href={href(at + 1)} style={{ flex: 1, background: "var(--card)" }}>Next: {nextName}</a>
+          <a className={`btn big-btn${n && isDone(n) ? "" : " ghost"}`} href={href(at + 1)} style={{ flex: 1, ...(n && isDone(n) ? {} : { background: "var(--card)" }) }}>Next: {nextName}</a>
         ) : null}
         <form action={finishSession} style={{ flex: 1 }}>
           <input type="hidden" name="session" value={s.id} />

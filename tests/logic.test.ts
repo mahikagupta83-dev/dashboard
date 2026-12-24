@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { BUILD_OWN, e1rm, editExerciseList, isPersonalBest, nextTarget, progressByDay, QUICK_SESSIONS, rollingAverage, setsPerMuscle, STARTER_EXERCISES, workoutChoices, PLAN_UPDATE } from "../lib/fitness.ts";
+import { BUILD_OWN, e1rm, editExerciseList, isPersonalBest, MAX_EXERCISES, nextTarget, parseMachineGuess, progressByDay, QUICK_SESSIONS, rollingAverage, setsPerMuscle, STARTER_EXERCISES, workoutChoices, PLAN_UPDATE } from "../lib/fitness.ts";
 import { addDays, londonHour, quarterOf, weekStart, weekday } from "../lib/dates.ts";
 import { lastDayOfMonth, nudges } from "../lib/nudges.ts";
 import { moveInList } from "../lib/order.ts";
@@ -322,10 +322,11 @@ test("workout choices: today's plan first, then the rest of the week, quick ones
     { weekday: 6, title: "Pull", focus: "", exercises: ["Seated cable row"] },
   ];
   const c = workoutChoices(plan, 2);
-  assert.deepEqual(c.map((x) => x.title), ["Indoor 5k", "Pull", "Push", ...QUICK_SESSIONS.map((q) => q.title), BUILD_OWN]);
+  assert.deepEqual(c.map((x) => x.title), ["Indoor 5k", ...QUICK_SESSIONS.map((q) => q.title), "Pull", "Push", BUILD_OWN]);
+  assert.deepEqual(QUICK_SESSIONS.map((q) => q.title), ["Glutes", "Quads", "Back", "Full body", "Cardio"]);
   assert.equal(c[0].kind, "today");
   assert.equal(c.at(-1)!.exercises.length, 0);
-  c[1].exercises.push("x"); // a copy, so the plan isn't changed by accident
+  c.find((x) => x.title === "Pull")!.exercises.push("x"); // a copy, so the plan isn't changed by accident
   assert.deepEqual(plan[1].exercises, ["Lat pulldown"]);
   assert.equal(workoutChoices([], 1)[0].title, QUICK_SESSIONS[0].title);
 });
@@ -340,4 +341,19 @@ test("editing a session's exercises: skip, add, no repeats", () => {
   assert.deepEqual(editExerciseList(["A"], { add: "C" }), ["A", "C"]);
   assert.deepEqual(editExerciseList(["A"], { add: "A" }), ["A"]);
   assert.deepEqual(editExerciseList(null, { add: "Run" }), ["Run"]);
+});
+
+test("sessions start with at most 5 exercises", () => {
+  const plan = [{ weekday: 1, title: "Pull", focus: "", exercises: ["A", "B", "C", "D", "E", "F", "G"] }];
+  for (const c of workoutChoices(plan, 1)) assert.ok(c.exercises.length <= MAX_EXERCISES, c.title);
+  assert.deepEqual(workoutChoices(plan, 1)[0].exercises, ["A", "B", "C", "D", "E"]);
+});
+
+test("machine photo: Claude's guess is matched to exercises you already have", () => {
+  const known = [{ name: "Lat pulldown", muscle: "Back" }, { name: "Leg press", muscle: "Quads" }];
+  assert.deepEqual(parseMachineGuess('Sure: {"name": "lat pulldown", "muscle": "Back"}', known), { name: "Lat pulldown", muscle: "Back", isNew: false });
+  assert.deepEqual(parseMachineGuess('{"name": "pec deck fly", "muscle": "chest"}', known), { name: "Pec deck fly", muscle: "Chest", isNew: true });
+  assert.equal(parseMachineGuess('{"name": "unknown"}', known), null);
+  assert.equal(parseMachineGuess("no idea", known), null);
+  assert.equal(parseMachineGuess(null, known), null);
 });

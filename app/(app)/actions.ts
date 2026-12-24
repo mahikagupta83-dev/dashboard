@@ -11,7 +11,8 @@ import { parseDuration } from "@/lib/runs";
 import { setSetting, sql } from "@/lib/db";
 import { boardUrl } from "@/lib/pinterest";
 import { addDays, todayISO, weekday } from "@/lib/dates";
-import { editExerciseList, workoutChoices } from "@/lib/fitness";
+import { editExerciseList, MUSCLES, parseMachineGuess, workoutChoices } from "@/lib/fitness";
+import { askClaudeImage, claudeConfigured } from "@/lib/claude";
 import { addTask, createEvent, deleteEvent, deleteTask, listTasks, setTaskDone, updateEvent } from "@/lib/google";
 import { alreadyOpen, findCopies } from "@/lib/taskcopies";
 import { forGrams } from "@/lib/food";
@@ -392,6 +393,39 @@ export async function logSet(f: FormData) {
   await s`insert into sets (session_id, exercise, set_no, kg, reps) values (${sessionId}, ${exercise}, ${n + 1}, ${kg}, ${reps})`;
   revalidatePath(`/fitness/session/${sessionId}`);
   done("/fitness");
+  // Stay on this exercise after a set: you move on with "Next", not by logging.
+  const at = Number(str(f, "i"));
+  if (Number.isInteger(at) && at >= 0) redirect(`/fitness/session/${sessionId}?i=${at}`);
+}
+
+/** Photo of a gym machine: Claude names the exercise, it goes into today's session (replacing the one on screen
+ *  if nothing was logged for it yet), and progress is tracked under that name from then on. */
+export async function swapByPhoto(f: FormData): Promise<{ ok: boolean; message: string; at?: number }> {
+  await guard();
+  const id = Number(f.get("session"));
+  const photo = str(f, "photo");
+  if (!Number.isInteger(id) || !photo.startsWith("data:image/jpeg;base64,") || photo.length > 2_000_000) return { ok: false, message: "That photo couldn't be read. Try again." };
+  if (!claudeConfigured()) return { ok: false, message: "Photo matching needs Claude switched on for your site first (one setting in Vercel). Pick the exercise from the list for now." };
+  const s = await sql();
+  const known = (await s`select name, muscle from exercises order by name`) as unknown as { name: string; muscle: string }[];
+  const answer = await askClaudeImage(
+    "You identify gym machines and exercises from a photo. Reply with JSON only: {\"name\": \"...\", \"muscle\": \"...\"}. " +
+      "If the machine matches one of the user's exercises, use that exact name. Otherwise give a short common name (e.g. \"Pec deck fly\"). " +
+      `muscle is one of: ${[...MUSCLES, "Cardio"].join(", ")}. If you can't tell, reply {"name": "unknown"}.`,
+    `My exercises: ${known.map((k) => k.name).join(", ")}. Which exercise is this machine for?`,
+    photo,
+  );
+  const guess = parseMachineGuess(answer, known);
+  if (!guess) return { ok: false, message: "I couldn't tell which machine that is. Try a photo showing the whole machine, or pick from the list." };
+  if (guess.isNew) await s`insert into exercises (name, muscle) values (${guess.name}, ${guess.muscle}) on conflict (name) do nothing`;
+  let shown: unknown = [];
+  try { shown = JSON.parse(str(f, "list") || "[]"); } catch { shown = []; }
+  const current = str(f, "current");
+  const [{ n }] = await s`select count(*)::int as n from sets where session_id = ${id} and exercise = ${current}`;
+  const list = editExerciseList(shown, { remove: current && n === 0 ? current : undefined, add: guess.name });
+  await s`update sessions set exercises = ${s.json(list)} where id = ${id}`;
+  done("/fitness", `/fitness/session/${id}`);
+  return { ok: true, message: `${guess.name}${guess.isNew ? " (new)" : ""} added. Opening it now.`, at: list.indexOf(guess.name) };
 }
 
 export async function deleteSet(f: FormData) {

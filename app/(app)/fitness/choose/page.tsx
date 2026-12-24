@@ -14,8 +14,8 @@ export default async function ChooseWorkout() {
   const current = recent.find((s) => s.day === today && !s.finished);
   const groups: [string, typeof choices][] = [
     ["Planned for today", choices.filter((c) => c.kind === "today")],
-    ["Your other sessions", choices.filter((c) => c.kind === "plan")],
-    ["Quick ones", choices.filter((c) => c.kind === "quick")],
+    ["By muscle group", choices.filter((c) => c.kind === "quick")],
+    ["From your weekly plan", choices.filter((c) => c.kind === "plan")],
     ["Something else", choices.filter((c) => c.kind === "own")],
   ];
   return (

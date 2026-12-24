@@ -489,3 +489,4 @@ table.t thead th { font-size: 13px; font-weight: 500; color: var(--muted); borde
 .choose-group .choice-sub { font-size: 13px; font-weight: 400; color: var(--muted); }
 .ex-skip { display: flex; justify-content: flex-end; }
 .add-ex-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+@media (max-width: 860px) { .session-foot { padding-right: 76px; } }

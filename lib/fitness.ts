@@ -133,15 +133,17 @@ export function isPersonalBest(point: SessionPoint, history: SessionPoint[]): bo
 
 /** Ready-made sessions for days you fancy something else. Exercise names match the exercise list. */
 export const QUICK_SESSIONS: { title: string; focus: string; exercises: string[] }[] = [
-  { title: "Quick upper body", focus: "About 30 min", exercises: ["Dumbbell bench press", "Lat pulldown", "Shoulder press", "Seated cable row", "Bicep curl", "Tricep pushdown"] },
-  { title: "Quick lower body", focus: "About 30 min", exercises: ["Goblet squat", "Romanian deadlift", "Hip thrust", "Walking lunge"] },
-  { title: "Full body", focus: "About 40 min", exercises: ["Goblet squat", "Dumbbell bench press", "Lat pulldown", "Hip thrust", "Plank"] },
+  { title: "Glutes", focus: "Glutes and hamstrings", exercises: ["Hip thrust", "Romanian deadlift", "Bulgarian split squat", "Cable kickback", "Walking lunge"] },
+  { title: "Quads", focus: "Front of the legs", exercises: ["Back squat", "Leg press", "Goblet squat", "Leg extension", "Standing calf raise"] },
+  { title: "Back", focus: "Back and biceps", exercises: ["Lat pulldown", "Seated cable row", "Single-arm dumbbell row", "Assisted pull-up", "Face pull"] },
+  { title: "Full body", focus: "A bit of everything", exercises: ["Goblet squat", "Dumbbell bench press", "Lat pulldown", "Hip thrust", "Plank"] },
+  { title: "Cardio", focus: "Do one, remove the others", exercises: ["Run", "Stairmaster", "Spin"] },
 ];
 export const BUILD_OWN = "My workout";
 
 export type WorkoutChoice = { title: string; focus: string; exercises: string[]; kind: "today" | "plan" | "quick" | "own" };
 
-/** What you can do today: today's plan first, then your other planned sessions, then quick ones, then "build my own".
+/** What you can do today: today's plan first, then the muscle-group sessions, then your other planned sessions, then "build my own".
  *  Same-named sessions appear once. Pure, so it's tested. */
 export function workoutChoices(planDays: { weekday: number; title: string; focus: string; exercises: string[] }[], todayWeekday: number): WorkoutChoice[] {
   const out: WorkoutChoice[] = [];
@@ -153,12 +155,13 @@ export function workoutChoices(planDays: { weekday: number; title: string; focus
     out.push(c);
   };
   const today = planDays.find((d) => d.weekday === todayWeekday);
-  if (today) add({ title: today.title, focus: today.focus, exercises: [...today.exercises], kind: "today" });
+  const short = (list: string[]) => list.slice(0, MAX_EXERCISES);
+  if (today) add({ title: today.title, focus: today.focus, exercises: short(today.exercises), kind: "today" });
+  for (const q of QUICK_SESSIONS) add({ ...q, exercises: short(q.exercises), kind: "quick" });
   for (let k = 1; k <= 7; k++) {
     const d = planDays.find((x) => x.weekday === (todayWeekday + k) % 7);
-    if (d) add({ title: d.title, focus: d.focus, exercises: [...d.exercises], kind: "plan" });
+    if (d) add({ title: d.title, focus: d.focus, exercises: short(d.exercises), kind: "plan" });
   }
-  for (const q of QUICK_SESSIONS) add({ ...q, exercises: [...q.exercises], kind: "quick" });
   add({ title: BUILD_OWN, focus: "Pick your own exercises", exercises: [], kind: "own" });
   return out;
 }
@@ -171,4 +174,27 @@ export function editExerciseList(list: unknown, change: { remove?: string; add?:
   const a = change.add?.trim().slice(0, 60);
   if (a && !out.includes(a)) out.push(a);
   return out.slice(0, 30);
+}
+
+/** Sessions are kept short: at most this many exercises when one is started. */
+export const MAX_EXERCISES = 5;
+/** Sets to do of each lifting exercise before it counts as done. */
+export const SETS_TARGET = 3;
+
+const PHOTO_MUSCLES: string[] = [...MUSCLES, "Cardio"];
+
+/** Reads Claude's answer about a gym machine photo: {"name": "...", "muscle": "...", "known": true}.
+ *  Prefers an exercise you already have (so progress carries on); otherwise a tidy new name. */
+export function parseMachineGuess(text: string | null, known: { name: string; muscle: string }[]): { name: string; muscle: string; isNew: boolean } | null {
+  if (!text) return null;
+  const json = text.match(/\{[\s\S]*\}/)?.[0];
+  let o: any;
+  try { o = json ? JSON.parse(json) : null; } catch { o = null; }
+  const raw = typeof o?.name === "string" ? o.name.replace(/\s+/g, " ").trim().slice(0, 50) : "";
+  if (!raw || /^(unknown|none|not sure)$/i.test(raw)) return null;
+  const match = known.find((k) => k.name.toLowerCase() === raw.toLowerCase());
+  if (match) return { name: match.name, muscle: match.muscle, isNew: false };
+  const muscle = PHOTO_MUSCLES.find((m) => m.toLowerCase() === String(o?.muscle ?? "").toLowerCase()) ?? "Core";
+  const name = raw.charAt(0).toUpperCase() + raw.slice(1);
+  return { name, muscle, isNew: true };
 }
