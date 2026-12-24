@@ -198,3 +198,21 @@ export function parseMachineGuess(text: string | null, known: { name: string; mu
   const name = raw.charAt(0).toUpperCase() + raw.slice(1);
   return { name, muscle, isNew: true };
 }
+
+/** Starting weight (first day you did it) and best weight so far, from earlier days only. */
+export function startAndBest(sets: SetRow[], beforeDay: string): { start: number; startDay: string; best: number; bestDay: string } | null {
+  const days = progressByDay(sets.filter((s) => s.day < beforeDay && s.kg > 0));
+  if (!days.length) return null;
+  const best = days.reduce((b, d) => (d.topKg > b.topKg ? d : b), days[0]);
+  return { start: days[0].topKg, startDay: days[0].day, best: best.topKg, bestDay: best.day };
+}
+
+/** Move one exercise up or down in a session's list (to jump to whichever machine is free). */
+export function moveExercise(list: string[], name: string, dir: "up" | "down"): string[] {
+  const out = [...list];
+  const i = out.indexOf(name);
+  const j = dir === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= out.length) return out;
+  [out[i], out[j]] = [out[j], out[i]];
+  return out;
+}

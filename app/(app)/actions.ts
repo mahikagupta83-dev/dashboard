@@ -11,7 +11,7 @@ import { parseDuration } from "@/lib/runs";
 import { setSetting, sql } from "@/lib/db";
 import { boardUrl } from "@/lib/pinterest";
 import { addDays, todayISO, weekday } from "@/lib/dates";
-import { editExerciseList, MUSCLES, parseMachineGuess, workoutChoices } from "@/lib/fitness";
+import { editExerciseList, moveExercise, MUSCLES, parseMachineGuess, workoutChoices } from "@/lib/fitness";
 import { askClaudeImage, claudeConfigured } from "@/lib/claude";
 import { addTask, createEvent, deleteEvent, deleteTask, listTasks, setTaskDone, updateEvent } from "@/lib/google";
 import { alreadyOpen, findCopies } from "@/lib/taskcopies";
@@ -360,11 +360,12 @@ export async function editSessionExercises(f: FormData) {
   try { shown = JSON.parse(str(f, "list") || "[]"); } catch { shown = []; }
   const remove = str(f, "remove") || undefined;
   const add = str(f, "add") || undefined;
-  const list = editExerciseList(shown, { remove, add });
+  const move = str(f, "move");
+  let list = editExerciseList(shown, { remove, add });
+  if (move && (str(f, "dir") === "up" || str(f, "dir") === "down")) list = moveExercise(list, move, str(f, "dir") as "up" | "down");
   await s`update sessions set exercises = ${s.json(list)} where id = ${id}`;
   done("/fitness", `/fitness/session/${id}`);
-  const at = add ? list.indexOf(add.trim()) : -1;
-  redirect(`/fitness/session/${id}${at >= 0 ? `?i=${at}` : ""}`);
+  if (add) redirect(`/fitness/session/${id}#ex-${list.indexOf(add.trim())}`);
 }
 
 /** "I did today's workout": finishes today's session, making one if needed, so the day counts as trained. */
@@ -393,9 +394,7 @@ export async function logSet(f: FormData) {
   await s`insert into sets (session_id, exercise, set_no, kg, reps) values (${sessionId}, ${exercise}, ${n + 1}, ${kg}, ${reps})`;
   revalidatePath(`/fitness/session/${sessionId}`);
   done("/fitness");
-  // Stay on this exercise after a set: you move on with "Next", not by logging.
-  const at = Number(str(f, "i"));
-  if (Number.isInteger(at) && at >= 0) redirect(`/fitness/session/${sessionId}?i=${at}`);
+  // No redirect: the page refreshes where you are, so you stay on the same exercise.
 }
 
 /** Photo of a gym machine: Claude names the exercise, it goes into today's session (replacing the one on screen

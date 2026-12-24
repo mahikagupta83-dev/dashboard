@@ -490,3 +490,18 @@ table.t thead th { font-size: 13px; font-weight: 500; color: var(--muted); borde
 .ex-skip { display: flex; justify-content: flex-end; }
 .add-ex-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 @media (max-width: 860px) { .session-foot { padding-right: 76px; } }
+/* Gym session: one scrolling page, exercises you can move up and down. */
+.ex-card { scroll-margin-top: 90px; }
+.ex-card.ex-done { opacity: .78; }
+.ex-move { display: flex; gap: 6px; margin-left: auto; }
+.ex-move form { display: inline-flex; }
+.ex-move .move-btn { width: 44px !important; height: 44px !important; padding: 0 !important; font-size: 20px !important; }
+.ex-move .move-btn:disabled { opacity: .3; }
+.ex-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ex-stats > div { display: flex; flex-direction: column; gap: 1px; padding: 10px; border-radius: 12px; background: color-mix(in srgb, var(--card) 70%, var(--ground)); }
+.ex-stats b { font-size: 20px; }
+@media (max-width: 420px) {
+  .steppers { gap: 10px; }
+  .stepper-row { gap: 4px; }
+  .stepper-row input { font-size: 22px; padding: 2px; }
+}

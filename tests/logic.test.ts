@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { BUILD_OWN, e1rm, editExerciseList, isPersonalBest, MAX_EXERCISES, nextTarget, parseMachineGuess, progressByDay, QUICK_SESSIONS, rollingAverage, setsPerMuscle, STARTER_EXERCISES, workoutChoices, PLAN_UPDATE } from "../lib/fitness.ts";
+import { BUILD_OWN, moveExercise, startAndBest, e1rm, editExerciseList, isPersonalBest, MAX_EXERCISES, nextTarget, parseMachineGuess, progressByDay, QUICK_SESSIONS, rollingAverage, setsPerMuscle, STARTER_EXERCISES, workoutChoices, PLAN_UPDATE } from "../lib/fitness.ts";
 import { addDays, londonHour, quarterOf, weekStart, weekday } from "../lib/dates.ts";
 import { lastDayOfMonth, nudges } from "../lib/nudges.ts";
 import { moveInList } from "../lib/order.ts";
@@ -356,4 +356,22 @@ test("machine photo: Claude's guess is matched to exercises you already have", (
   assert.equal(parseMachineGuess('{"name": "unknown"}', known), null);
   assert.equal(parseMachineGuess("no idea", known), null);
   assert.equal(parseMachineGuess(null, known), null);
+});
+
+test("gym: starting and best weight come from earlier days", () => {
+  const sets = [
+    { day: "2026-12-01", exercise: "Hip thrust", set_no: 1, kg: 20, reps: 10 },
+    { day: "2026-12-08", exercise: "Hip thrust", set_no: 1, kg: 30, reps: 8 },
+    { day: "2026-12-15", exercise: "Hip thrust", set_no: 1, kg: 25, reps: 10 },
+    { day: "2026-12-24", exercise: "Hip thrust", set_no: 1, kg: 40, reps: 6 },
+  ];
+  assert.deepEqual(startAndBest(sets, "2026-12-24"), { start: 20, startDay: "2026-12-01", best: 30, bestDay: "2026-12-08" });
+  assert.equal(startAndBest(sets, "2026-12-01"), null);
+});
+
+test("gym: exercises move up and down", () => {
+  assert.deepEqual(moveExercise(["A", "B", "C"], "C", "up"), ["A", "C", "B"]);
+  assert.deepEqual(moveExercise(["A", "B", "C"], "A", "up"), ["A", "B", "C"]);
+  assert.deepEqual(moveExercise(["A", "B", "C"], "A", "down"), ["B", "A", "C"]);
+  assert.deepEqual(moveExercise(["A"], "Z", "down"), ["A"]);
 });

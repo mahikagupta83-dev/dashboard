@@ -42,7 +42,7 @@ export function MachinePhoto({ session, list, current }: { session: number; list
             start(async () => {
               const r = await swapByPhoto(data);
               setMsg(r.message);
-              if (r.ok) router.push(`/fitness/session/${session}${r.at !== undefined && r.at >= 0 ? `?i=${r.at}` : ""}`);
+              if (r.ok) router.push(`/fitness/session/${session}${r.at !== undefined && r.at >= 0 ? `#ex-${r.at}` : ""}`);
             });
           };
           img.onerror = () => setMsg("That photo couldn't be read. Try again.");
