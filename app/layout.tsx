@@ -1,15 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Literata } from "next/font/google";
+import { Doto, Outfit, Playfair_Display } from "next/font/google";
 
-import { currentPalette } from "@/lib/palette";
-import { paletteCss } from "@/lib/theme";
+import { paletteCss, PINKS } from "@/lib/theme";
 import "./globals.css";
 
-// Riso look (chosen 17 Dec): a heavy grotesque for headlines and figures (Bricolage Grotesque 800, standing in for
-// Hallmark's Cabinet Grotesk, which isn't on Google Fonts) over a bookish serif for text (Literata).
-// The two inks change every quarter (lib/theme.ts).
-const sans = Literata({ subsets: ["latin"], variable: "--font-sans", display: "swap", axes: ["opsz"] });
-const display = Bricolage_Grotesque({ weight: ["800"], subsets: ["latin"], variable: "--font-display", display: "swap" });
+// An elegant serif for titles, a soft rounded sans for everything you read or tap, and dotted figures for key numbers.
+const display = Playfair_Display({ subsets: ["latin"], variable: "--font-display", display: "swap" });
+const sans = Outfit({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const dots = Doto({ subsets: ["latin"], variable: "--font-dots", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -20,13 +18,12 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const palette = await currentPalette();
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-GB" className={`${sans.variable} ${display.variable}`}>
+    <html lang="en-GB" className={`${sans.variable} ${display.variable} ${dots.variable}`}>
       <head>
-        <style dangerouslySetInnerHTML={{ __html: paletteCss(palette) }} />
-        <meta name="theme-color" content={palette.ground} />
+        <style dangerouslySetInnerHTML={{ __html: paletteCss(PINKS) }} />
+        <meta name="theme-color" content="#FBD9E5" />
       </head>
       <body>{children}</body>
     </html>

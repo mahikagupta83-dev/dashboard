@@ -13,6 +13,11 @@ function load(): string[] {
   }
 }
 
+/** A box's name for remembering its fold: its heading, without any words in “quotes” that change (a search). */
+function nameOf(card: HTMLElement) {
+  return card.querySelector(":scope > .card-head .label")?.textContent?.replace(/“[^”]*”/g, "").trim();
+}
+
 /** On the phone, each box with a title gets a fold button. Folded boxes show only their title, and
  *  which ones are folded is remembered on this device. On wider screens the buttons are hidden. */
 export function FoldCards() {
@@ -24,7 +29,7 @@ export function FoldCards() {
       const folded = new Set(load());
       main.querySelectorAll<HTMLElement>(".card").forEach((card) => {
         const head = card.querySelector<HTMLElement>(":scope > .card-head");
-        const name = head?.querySelector(".label")?.textContent?.trim();
+        const name = nameOf(card);
         if (!head || !name) return;
         const key = `${path}|${name}`;
         const isFolded = folded.has(key);
@@ -35,6 +40,8 @@ export function FoldCards() {
           btn.type = "button";
           btn.className = "fold link";
           btn.addEventListener("click", () => {
+            // Read the heading again: it can change while the button stays ("Results for …" as you type).
+            const key = `${path}|${nameOf(card)}`;
             const now = new Set(load());
             const closing = !now.has(key);
             if (closing) now.add(key);

@@ -16,7 +16,7 @@ import { askClaudeImage, claudeConfigured } from "@/lib/claude";
 import { addTask, createEvent, deleteEvent, deleteTask, listTasks, setTaskDone, updateEvent } from "@/lib/google";
 import { alreadyOpen, findCopies } from "@/lib/taskcopies";
 import { forGrams } from "@/lib/food";
-import { AREAS, endOf, readEvent, SLEEP_MAX } from "@/lib/planner";
+import { AREAS, endOf, readEvent, SLEEP_TYPED_MAX } from "@/lib/planner";
 
 // Every change made on the site goes through here. Each one checks you're signed in first.
 async function guard() {
@@ -649,8 +649,8 @@ export async function savePlannerDay(day: string, change: { sleep?: number; wate
   await guard();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day > todayISO()) return false;
   const s = await sql();
-  if (typeof change?.sleep === "number" && change.sleep >= 0 && change.sleep <= SLEEP_MAX) {
-    const h = Math.round(change.sleep * 4) / 4;
+  if (typeof change?.sleep === "number" && change.sleep >= 0 && change.sleep <= SLEEP_TYPED_MAX) {
+    const h = Math.round(change.sleep * 60) / 60;
     await s`insert into planner_days (day, sleep) values (${day}, ${h}) on conflict (day) do update set sleep = excluded.sleep, updated_at = now()`;
   } else if (typeof change?.water === "number" && Number.isInteger(change.water) && change.water >= 0 && change.water <= 20) {
     await s`insert into planner_days (day, water) values (${day}, ${change.water}) on conflict (day) do update set water = excluded.water, updated_at = now()`;

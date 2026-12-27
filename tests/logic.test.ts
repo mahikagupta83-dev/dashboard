@@ -7,8 +7,7 @@ import { addDays, londonHour, quarterOf, weekStart, weekday } from "../lib/dates
 import { lastDayOfMonth, nudges } from "../lib/nudges.ts";
 import { moveInList } from "../lib/order.ts";
 import { bearerOk } from "../lib/keys.ts";
-import { balance, endOf, focusArea, habitScore, medals, readEvent, sleepText } from "../lib/planner.ts";
-import { readableAccent } from "../lib/theme.ts";
+import { balance, endOf, focusArea, habitScore, medals, readEvent, sleepText, typedSleep } from "../lib/planner.ts";
 import { alreadyOpen, findCopies } from "../lib/taskcopies.ts";
 import { energyBudget, forGrams, parseEstimate, parseProduct, parseSearch, shorterQueries } from "../lib/food.ts";
 import { fromAutoExport, parseWorkouts } from "../lib/healthsync.ts";
@@ -88,13 +87,8 @@ test("nudges: no journal reviews, and the quarterly check opens Goals", () => {
   assert.ok([...n, ...n2].every((x) => !x.href.startsWith("/journal")));
 });
 
-test("accent colours are darkened until white text is readable", () => {
-  const c = readableAccent("#F4D35E");
-  assert.notEqual(c, "#F4D35E".toLowerCase());
-});
-
 import { isSealed, open, seal } from "../lib/secretbox.ts";
-import { paletteCss, SEASONS, textOn } from "../lib/theme.ts";
+import { paletteCss, PINKS, textOn } from "../lib/theme.ts";
 
 test("Google keys are locked before saving", () => {
   const locked = seal("token-123", "test-secret");
@@ -108,15 +102,15 @@ test("Google keys are locked before saving", () => {
 });
 
 test("only colour codes reach the page styles", () => {
-  const bad = { ...SEASONS[4], accent: "red}</style><script>alert(1)</script>" };
+  const bad = { ...PINKS, accent: "red}</style><script>alert(1)</script>" };
   assert.ok(!paletteCss(bad).includes("script"));
-  assert.ok(paletteCss(SEASONS[4]).includes("--accent:#E2769E"));
+  assert.ok(paletteCss(PINKS).includes("--accent:#A3255F"));
 });
 
-test("text on the fill ink stays readable, whatever colour Pinterest gives", () => {
+test("text on the fill ink stays readable, light or dark", () => {
   assert.equal(textOn("#E2769E", "#0B204F", "#FCEEF1"), "#0B204F"); // rose: deep blue text
   assert.equal(textOn("#1A1A40", "#061B64", "#F8F5ED"), "#F8F5ED"); // a dark board colour: paper text
-  assert.match(paletteCss({ ...SEASONS[4], accent: "#1A1A40" }), /--on-accent:#FCEEF1/);
+  assert.match(paletteCss({ ...PINKS, accent: "#1A1A40" }), /--on-accent:#FDEBF2/);
 });
 
 import { amount, isoDay, weightKg } from "../lib/healthsync.ts";
@@ -146,17 +140,19 @@ test("emailed-in notes are filed", () => {
   assert.equal(taggedKind("Readings for Monday"), null);
 });
 
-test("every season's colours are readable", () => {
+test("the site's colours are readable", () => {
   const lum = (hex: string) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
   const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-  for (const p of Object.values(SEASONS)) {
+  for (const p of [PINKS]) {
     assert.ok(contrast(p.ink, p.ground) >= 7, `${p.name} text`);
     assert.ok(contrast(p.muted, p.ground) >= 4.5, `${p.name} muted text`);
     assert.ok(contrast(p.muted, p.card) >= 4.5, `${p.name} muted on cards`);
-    assert.ok(contrast(p.pops[3], p.accent) >= 4.5, `${p.name} text on the fill ink`);
+    assert.ok(contrast(p.ground, p.accent) >= 4.5, `${p.name} text on dark pink`);
+    assert.ok(contrast(p.ink, p.pops[2]) >= 7, `${p.name} text on lilac`);
+    assert.ok(contrast(p.ink, p.pops[1]) >= 7, `${p.name} text on rose`);
     assert.ok(contrast(p.ground, p.ink) >= 7, `${p.name} paper text on solid ink`);
     assert.ok(contrast(p.ink, p.soft) >= 4.5, `${p.name} text on the light screen`);
     assert.ok(contrast(p.muted, p.soft) >= 4.5, `${p.name} muted text on the light screen`);
@@ -440,4 +436,13 @@ test("private keys: only the exact key gets in", () => {
   assert.equal(ask(""), false);
   delete process.env.TEST_KEY;
   assert.equal(ask("Bearer "), false);
+});
+
+test("centre: sleep can be typed to the minute", () => {
+  assert.equal(sleepText(typedSleep("7", "20")), "7h 20m");
+  assert.equal(sleepText(typedSleep("6", "59")), "6h 59m");
+  assert.equal(typedSleep("8", ""), 8);
+  assert.equal(typedSleep("", ""), null);
+  assert.equal(typedSleep("7", "75"), null);
+  assert.equal(typedSleep("25", "0"), null);
 });

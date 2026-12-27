@@ -12,8 +12,8 @@
 - Fitness is the core feature. Fitness maths lives in `lib/fitness.ts` with no database code, so it can be
   tested (`tests/logic.test.ts`). Add tests for new logic.
 - Mood boards come from Pinterest (browse only). Reminders and to-dos live in Google Tasks.
-- Colours come from the quarter's palette (`lib/theme.ts`); a Pinterest board "Theme · Qn" overrides the accent.
-  Exception: Your centre (`/centre`) is pink, lilac and dark pink all year, at the owner's request.
+- One look everywhere, all year, at the owner's request (27 Dec): pink, lilac and dark pink (`PINKS` in `lib/theme.ts`),
+  Playfair Display titles, Outfit text, Doto (dotted) key numbers, round soft boxes. No quarterly colours.
 - Your centre's sums live in `lib/planner.ts` (tested). No mood tracking: the owner doesn't want it.
 - The Content-Security-Policy in `next.config.mjs` blocks anything not listed: add a new image, font or embed host there.
 - No emoji in the interface. Keep touch targets at least 44px.
@@ -26,5 +26,5 @@
 - `.claude/skills/hallmark` is Hallmark v2.0.0 (MIT, github.com/Nutlope/hallmark, commit 04977e1), copied
   without its test fixtures. Use it only when the owner names it, e.g. `/hallmark audit app/(app)/page.tsx`.
 - `audit` only reports; never change files during an audit. A `redesign` needs the owner's yes on a file list first.
-- Its advice sits under the rules above: keep `lib/theme.ts` palettes, the calm light "Gallery" look,
+- Its advice sits under the rules above: keep the `lib/theme.ts` pinks and the calm, rounded look,
   no emoji, 44px touch targets. Hallmark's no-eyebrow and no-tracked-caps rules are welcome here.

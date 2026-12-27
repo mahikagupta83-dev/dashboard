@@ -35,7 +35,6 @@ It works like the finance app: a private website on Vercel that only your Google
 ### Later, when you want them
 - **Pinterest:** create an app at developers.pinterest.com (Trial access is enough to read your
   boards), generate an access token with `boards:read` and `pins:read`, and add it as `PINTEREST_TOKEN`.
-  Make a board called "Theme · Q1" (Q2, Q3, Q4) to set that quarter's colours.
 - **Money card:** merge the finance app's "dashboard summary" change, then put the same long random
   string in the finance app as `DASHBOARD_KEY` and here as `FINANCE_SUMMARY_KEY`.
 - **Email-in:** nothing to set up. Email anything to your address with `+dashboard` before the @.

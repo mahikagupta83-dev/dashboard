@@ -9,7 +9,7 @@ type Inputs = {
   goals: { id: number; title: string; updated: string; lastReview: string | null }[];
   boardsUpdated?: { name: string; updated: string | null }[];
   lastWeighIn?: string | null;
-  quarterThemeSeen?: string | null; // e.g. "2026-Q4" once you've looked at the new palette
+  quarterThemeSeen?: string | null; // e.g. "2026-Q4" once you've tapped "Done for this quarter"
 };
 
 function daysBetween(a: string, b: string) {
@@ -26,13 +26,13 @@ export function lastDayOfMonth(iso: string) {
 export function nudges(i: Inputs): Nudge[] {
   const out: Nudge[] = [];
   const t = i.today;
-  // New quarter: new palette, fresh boards (first 14 days of a quarter).
+  // New quarter: fresh boards (first 14 days of a quarter).
   const q = quarterOf(t);
   const qKey = `${t.slice(0, 4)}-Q${q}`;
   const qStartMonth = String((q - 1) * 3 + 1).padStart(2, "0");
   const qStart = `${t.slice(0, 4)}-${qStartMonth}-01`;
   if (daysBetween(qStart, t) < 14 && i.quarterThemeSeen !== qKey) {
-    out.push({ key: "quarter", title: "New quarter, new palette", body: `Make a Pinterest board called “Theme · Q${q}” and refresh your mood boards to match.`, href: "/boards", action: "Refresh boards" });
+    out.push({ key: "quarter", title: "New quarter, fresh boards", body: "A good moment to refresh your mood boards.", href: "/boards", action: "Refresh boards" });
     out.push({ key: "quarterly", title: "Quarterly goal check", body: "Do these goals still feel like yours? What will you stop, start and keep?", href: "/goals", action: "Review goals" });
   }
   // Goals that haven't moved in two weeks.

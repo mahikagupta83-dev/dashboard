@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, typ
 
 import { addTypedEvent, savePlannerDay, toggleHabit } from "@/app/(app)/actions";
 import { niceDate, timeOf, todayISO } from "@/lib/dates";
-import { balance, habitScore, readEvent, SLEEP_MAX, sleepText, sleepWord, WATER_GOAL } from "@/lib/planner";
+import { balance, habitScore, readEvent, SLEEP_MAX, sleepText, sleepWord, typedSleep, WATER_GOAL } from "@/lib/planner";
 
 type HabitRow = { id: number; name: string; target_per_week: number; days: string[]; streak: number };
 type Props = {
@@ -128,9 +128,10 @@ export function Centre({ day, week, sleep: sleep0, water: water0, habits: habits
 function Sleep({ value, onChange, onSave }: { value: number | null; onChange: (h: number) => void; onSave: (h: number) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const latest = useRef(value ?? 7.5);
+  const [bad, setBad] = useState(false);
   const wait = useRef<ReturnType<typeof setTimeout>>(undefined);
   const shown = value ?? 7.5;
-  const a = Math.PI * (1 - shown / SLEEP_MAX);
+  const a = Math.PI * (1 - Math.min(shown / SLEEP_MAX, 1));
   const x = 100 + 78 * Math.cos(a), y = 92 - 78 * Math.sin(a);
 
   const point = (e: PointerEvent) => {
@@ -156,7 +157,7 @@ function Sleep({ value, onChange, onSave }: { value: number | null; onChange: (h
       <div className="c-dial" ref={box} onClick={(e) => { if (e.target instanceof SVGElement) { point(e as unknown as PointerEvent); onSave(latest.current); } }}>
         <svg viewBox="0 0 200 106" aria-hidden="true">
           <path d="M22 92A78 78 0 0 1 178 92" className="c-arc" />
-          {value != null && <path d="M22 92A78 78 0 0 1 178 92" className="c-arc on" pathLength={100} strokeDasharray={`${(shown / SLEEP_MAX) * 100} 200`} />}
+          {value != null && <path d="M22 92A78 78 0 0 1 178 92" className="c-arc on" pathLength={100} strokeDasharray={`${Math.min(shown / SLEEP_MAX, 1) * 100} 200`} />}
           <text x="100" y="88" textAnchor="middle">{sleepText(value)}</text>
         </svg>
         <span className="c-knob" role="slider" tabIndex={0} aria-label="Hours slept" aria-valuemin={0} aria-valuemax={SLEEP_MAX} aria-valuenow={shown} aria-valuetext={value == null ? "Not set" : sleepText(value)}
@@ -165,7 +166,30 @@ function Sleep({ value, onChange, onSave }: { value: number | null; onChange: (h
           onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) point(e); }}
           onPointerUp={(e) => { point(e); onSave(latest.current); }} />
       </div>
-      <p>{value == null ? "Drag the dot to last night’s sleep" : "Last night"}</p>
+      <form
+        className="c-typed"
+        noValidate
+        onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}
+        onBlur={(e) => {
+          // Moving from hours to minutes isn't finished yet; leaving both boxes is.
+          if (e.currentTarget.contains(e.relatedTarget)) return;
+          const boxes = e.currentTarget.elements as unknown as { hours: HTMLInputElement; minutes: HTMLInputElement };
+          if (!boxes.hours.value && !boxes.minutes.value && value == null) return setBad(false);
+          const h = typedSleep(boxes.hours.value, boxes.minutes.value);
+          setBad(h === null);
+          if (h === null || (value != null && Math.round(h * 60) === Math.round(value * 60))) return;
+          latest.current = h;
+          onChange(h);
+          onSave(h);
+        }}
+      >
+        <input key={`h${value}`} name="hours" id="c-hours" type="number" inputMode="numeric" min="0" max="16" aria-label="Hours slept" placeholder="7" defaultValue={value == null ? "" : Math.floor(Math.round(value * 60) / 60)} />
+        <label htmlFor="c-hours">h</label>
+        <input key={`m${value}`} name="minutes" id="c-minutes" type="number" inputMode="numeric" min="0" max="59" aria-label="Minutes slept" placeholder="30" defaultValue={value == null ? "" : Math.round(value * 60) % 60} />
+        <label htmlFor="c-minutes">m</label>
+        <button type="submit" className="sr" tabIndex={-1}>Save sleep</button>
+      </form>
+      <p role="status">{bad ? "Use up to 16 hours, and minutes up to 59" : value == null ? "Drag the dot or type it" : ""}</p>
     </section>
   );
 }

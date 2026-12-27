@@ -1,23 +1,10 @@
 import { Fragment } from "react";
 
-import { getSetting, setSetting } from "@/lib/db";
+import { getSetting } from "@/lib/db";
 import { quarterOf, todayISO } from "@/lib/dates";
-import { listBoards, listPins, pinterestReady, themeBoard, type Pin } from "@/lib/pinterest";
+import { listBoards, listPins, pinterestReady } from "@/lib/pinterest";
 import { requireUser } from "@/lib/session";
 import { markQuarterSeen } from "../actions";
-
-/** Picks an accent and a soft colour from the theme board's pins. */
-function paletteFromPins(pins: Pin[]) {
-  const colours = pins.map((p) => p.color).filter((c): c is string => !!c && /^#[0-9a-f]{6}$/i.test(c));
-  if (!colours.length) return null;
-  const sat = (hex: string) => {
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-    return Math.max(r, g, b) - Math.min(r, g, b);
-  };
-  const accent = [...colours].sort((a, b) => sat(b) - sat(a))[0];
-  const mix = (hex: string, w: number) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - w) + 255 * w).toString(16).padStart(2, "0")).join("");
-  return { accent, soft: mix(accent, 0.82), swatches: colours.slice(0, 8) };
-}
 
 export default async function Boards({ searchParams }: { searchParams: Promise<{ b?: string }> }) {
   await requireUser();
@@ -31,7 +18,7 @@ export default async function Boards({ searchParams }: { searchParams: Promise<{
       <>
         <header className="page-head"><h1>Your boards, from Pinterest</h1></header>
         <section className="card">
-          <p>Make and change your boards on Pinterest as usual. Once Pinterest is connected, they show up here as a big collage, a pin rotates on Today each day, and a board called “Theme · Q{q}” sets this quarter’s colours.</p>
+          <p>Make and change your boards on Pinterest as usual. Once Pinterest is connected, they show up here as a big collage and a pin rotates on Today each day.</p>
           <p className="small"><a href="/settings#pinterest">Paste your board links in Settings</a> to connect them.</p>
         </section>
         <Quotes quotes={quotes} />
@@ -41,17 +28,8 @@ export default async function Boards({ searchParams }: { searchParams: Promise<{
 
   const boards = await listBoards();
   const sp = await searchParams;
-  const theme = themeBoard(boards, q);
-  const chosen = boards.find((b) => b.id === sp.b) ?? boards.find((b) => b !== theme) ?? boards[0];
+  const chosen = boards.find((b) => b.id === sp.b) ?? boards[0];
   const pins = chosen ? await listPins(chosen.id, 60) : [];
-  let palette = null;
-  if (theme) {
-    palette = paletteFromPins(await listPins(theme.id, 30));
-    if (palette) {
-      const current = await getSetting<{ quarter: string; accent: string } | null>("theme_override", null);
-      if (current?.quarter !== qKey || current.accent !== palette.accent) await setSetting("theme_override", { quarter: qKey, accent: palette.accent, soft: palette.soft });
-    }
-  }
   const seen = await getSetting<string | null>("quarter_seen", null);
 
   return (
@@ -67,16 +45,10 @@ export default async function Boards({ searchParams }: { searchParams: Promise<{
       {seen !== qKey && (
         <section className="card soft">
           <b>New quarter, fresh boards?</b>
-          <p className="small">{theme ? `This quarter’s colours come from “${theme.name}”.` : `Make a Pinterest board called “Theme · Q${q}” and its colours become this quarter’s palette.`} It’s a good moment to refresh your mood boards too.</p>
+          <p className="small">It’s a good moment to refresh your mood boards.</p>
           <form action={markQuarterSeen}><input type="hidden" name="quarter" value={qKey} /><button className="dark small" type="submit">Done for this quarter</button></form>
         </section>
       )}
-      {palette && (
-        <div className="row" aria-label="This quarter's colours from your theme board">
-          {palette.swatches.map((c) => <span key={c} title={c} style={{ width: 28, height: 28, borderRadius: 8, background: c, border: "1px solid var(--line)" }} />)}
-        </div>
-      )}
-
       <section className="tiles" aria-label="Pins">
         {pins.map((p, i) => (
           <Fragment key={p.id}>

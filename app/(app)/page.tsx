@@ -119,7 +119,7 @@ export default async function Today() {
 
   return (
     <>
-      <a className="body-strip grained" href="/food">
+      <a className="body-strip" href="/food">
         <span className="bs-row">
           <span><b>{left >= 0 ? left.toLocaleString("en-GB") : `${Math.abs(left).toLocaleString("en-GB")} over`}</b> kcal left</span>
           {energy?.protein ? <span><b>{energy.protein}</b> g protein</span> : null}
@@ -129,7 +129,7 @@ export default async function Today() {
         <Progress value={eaten} max={goal} label={`Calories: ${eaten} eaten of ${goal}`} />
       </a>
       <header className="page-head">
-        <h1>{greeting()}{firstName ? <>, <span className="misreg" data-text={firstName}>{firstName}</span></> : ""}.</h1>
+        <h1>{greeting()}{firstName ? <>, {firstName}</> : ""}.</h1>
         <p className="sub">{niceDate(today)}</p>
       </header>
       {needsSync && (
@@ -159,7 +159,7 @@ export default async function Today() {
           </form>
         </section>
 
-        <section className="card t-gym grained" aria-label="Gym">
+        <section className="card t-gym" aria-label="Gym">
           <div className="card-head"><span className="label">Gym today</span><a href="/fitness">Progress</a></div>
           <h2>{chosenToday ? chosenToday.title : todayPlan ? todayPlan.title : "Rest day"}</h2>
           {chosenToday && todayPlan && <div className="small muted">Instead of {todayPlan.title}</div>}

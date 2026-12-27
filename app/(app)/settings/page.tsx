@@ -53,7 +53,7 @@ export default async function Settings() {
       <List id="brief" k="brief_directions" label="Your evening email: what you want from it" value={directions} hint="Tell your chief of staff what you want each evening: tone, what to include, what to skip." />
       <section className="card" id="pinterest">
         <h3>Pinterest boards</h3>
-        <p className="small muted">In the Pinterest app, open a board, tap Share (or ⋯), then Copy link, and paste it here. One per line. Boards must be public (not secret). Name one “Theme · Q1” (Q2, Q3, Q4) to set that quarter’s colours.</p>
+        <p className="small muted">In the Pinterest app, open a board, tap Share (or ⋯), then Copy link, and paste it here. One per line. Boards must be public (not secret).</p>
         <form className="stack" action={savePinterestBoards}>
           <label className="sr" htmlFor="pin-boards">Board links</label>
           <textarea id="pin-boards" name="value" defaultValue={pinBoards.join("\n")} placeholder="https://pin.it/… or https://www.pinterest.com/you/board/" />

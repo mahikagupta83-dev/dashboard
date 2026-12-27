@@ -110,8 +110,3 @@ export async function listPins(boardId: string, max = 50): Promise<Pin[]> {
     boardId,
   }));
 }
-
-/** The board named like "Theme · Q1" (any separator) for this quarter, if you made one. */
-export function themeBoard(boards: Board[], quarter: number): Board | undefined {
-  return boards.find((b) => new RegExp(`theme\\W*q${quarter}\\b`, "i").test(b.name));
-}

@@ -2,7 +2,8 @@ import { addDays, weekday } from "./dates.ts";
 
 // The sums behind "Your centre" (the calm planner page). Pure logic, no database, tested.
 
-export const SLEEP_MAX = 12;
+export const SLEEP_MAX = 12; // the dial
+export const SLEEP_TYPED_MAX = 16; // what can be typed
 export const WATER_GOAL = 6; // glasses of 250 ml, so 1.5 litres
 export const AREAS = ["Career", "Health", "Money", "Love", "Friends", "Study", "Rest", "Creative"] as const;
 export type Area = (typeof AREAS)[number];
@@ -15,10 +16,18 @@ export function sleepWord(h: number | null): string {
   return h <= 9 ? "Good" : "Long";
 }
 
+/** Hours and minutes typed into the two boxes, as hours. Null if they can't be a night's sleep. */
+export function typedSleep(hours: string, minutes: string): number | null {
+  const h = hours.trim() === "" ? 0 : Number(hours), m = minutes.trim() === "" ? 0 : Number(minutes);
+  if ((!hours.trim() && !minutes.trim()) || !Number.isInteger(h) || !Number.isInteger(m) || h < 0 || m < 0 || m > 59) return null;
+  const all = h + m / 60;
+  return all <= SLEEP_TYPED_MAX ? all : null;
+}
+
 export function sleepText(h: number | null): string {
   if (h == null) return "–";
-  const m = Math.round((h % 1) * 60);
-  return `${Math.floor(h)}h${m ? ` ${m}m` : ""}`;
+  const all = Math.round(h * 60), m = all % 60;
+  return `${Math.floor(all / 60)}h${m ? ` ${m}m` : ""}`;
 }
 
 /** Today's balance, 0 to 100: sleep, water, habits and (on a gym day) training count equally.

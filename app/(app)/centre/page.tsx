@@ -1,5 +1,3 @@
-import { Doto, Outfit, Playfair_Display } from "next/font/google";
-
 import { Centre, CopyReview, TypeEvent } from "@/components/Centre";
 import { NotReady } from "@/components/NotReady";
 import { addDays, londonMidnight, niceDate, timeOf, todayISO, weekday, weekStart } from "@/lib/dates";
@@ -10,12 +8,6 @@ import { listBoards, listPins, pinterestReady } from "@/lib/pinterest";
 import { AREAS, focusArea, habitScore, medals, reviewText, WATER_GOAL, type Scores } from "@/lib/planner";
 import { requireUser } from "@/lib/session";
 import { saveLifeScores, setVisionBoard, updateBook } from "../actions";
-
-// This page's own faces, after the two planners the owner liked: an elegant serif for titles,
-// a soft rounded sans for text, and dotted figures for the key numbers.
-const title = Playfair_Display({ subsets: ["latin"], variable: "--c-title", display: "swap" });
-const text = Outfit({ subsets: ["latin"], variable: "--c-text", display: "swap" });
-const dots = Doto({ subsets: ["latin"], variable: "--c-dots", display: "swap" });
 
 /** The boards to choose from and six pins from the chosen one (or one named like "Vision" or "2027"). */
 async function vision() {
@@ -80,7 +72,7 @@ export default async function YourCentre() {
   const upcoming = (events.data ?? []).slice(0, 6);
 
   return (
-    <div className={`centre ${title.variable} ${text.variable} ${dots.variable}`}>
+    <div className="centre">
       <header>
         <h1>Your centre</h1>
         <p>{niceDate(today)}</p>
