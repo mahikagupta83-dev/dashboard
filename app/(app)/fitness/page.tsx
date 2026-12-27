@@ -5,9 +5,11 @@ import { addDays, niceDate, todayISO, WD, weekStart, weekday } from "@/lib/dates
 import { bodyweight, exercises, healthDays, runs, watchWorkouts, lastTime, muscleTargets, plan, planNeedsSync, sessions, setsForExercise, thisWeeksSets } from "@/lib/data";
 import { isPersonalBest, nextTarget, PLAN_UPDATE, progressByDay, rollingAverage, setsPerMuscle } from "@/lib/fitness";
 import { cardioRow, fmtPace, fmtTime, isCardio, kmh, paceSec, runAdvice } from "@/lib/runs";
+import { requireUser } from "@/lib/session";
 import { logRun, logWeight, deleteWeight, markDayDone, startSession, syncPlanToCalendar } from "../actions";
 
 export default async function Fitness({ searchParams }: { searchParams: Promise<{ ex?: string; metric?: string }> }) {
+  await requireUser();
   if (!hasDatabase()) return <NotReady />;
   const { ex, metric = "top" } = await searchParams;
   const today = todayISO();

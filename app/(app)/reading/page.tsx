@@ -2,6 +2,7 @@ import { getSetting, hasDatabase } from "@/lib/db";
 import { niceDate } from "@/lib/dates";
 import { latestPosts } from "@/lib/substack";
 import { NotReady } from "@/components/NotReady";
+import { requireUser } from "@/lib/session";
 
 function spotifyEmbed(url: string): string | null {
   const m = url.match(/open\.spotify\.com\/(playlist|album|artist|show|track)\/([A-Za-z0-9]+)/);
@@ -9,6 +10,7 @@ function spotifyEmbed(url: string): string | null {
 }
 
 export default async function Reading() {
+  await requireUser();
   if (!hasDatabase()) return <NotReady />;
   const [pubs, spotify] = await Promise.all([getSetting<string[]>("substack", []), getSetting<string[]>("spotify", [])]);
   const posts = await latestPosts(pubs, 4);

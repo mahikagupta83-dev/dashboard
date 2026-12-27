@@ -157,6 +157,8 @@ export async function createEvent(e: {
   timeZone?: string;
   recurrence?: string[];
   description?: string;
+  /** All-day events: start and end are plain dates, and end is the day after. */
+  allDay?: boolean;
 }): Promise<string> {
   const tz = e.timeZone ?? "Europe/London";
   const j = await g(`${CAL}/calendars/primary/events`, {
@@ -164,8 +166,8 @@ export async function createEvent(e: {
     body: JSON.stringify({
       summary: e.title,
       description: e.description,
-      start: { dateTime: e.start, timeZone: tz },
-      end: { dateTime: e.end, timeZone: tz },
+      start: e.allDay ? { date: e.start } : { dateTime: e.start, timeZone: tz },
+      end: e.allDay ? { date: e.end } : { dateTime: e.end, timeZone: tz },
       recurrence: e.recurrence,
     }),
   });

@@ -3,10 +3,12 @@ import { hasDatabase } from "@/lib/db";
 import { todayISO, weekday } from "@/lib/dates";
 import { plan, sessions } from "@/lib/data";
 import { workoutChoices } from "@/lib/fitness";
+import { requireUser } from "@/lib/session";
 import { startSession } from "../../actions";
 
 /** "What are you doing today?": one tap starts any session, so the plan never gets in the way. */
 export default async function ChooseWorkout() {
+  await requireUser();
   if (!hasDatabase()) return <NotReady />;
   const today = todayISO();
   const [planDays, recent] = await Promise.all([plan(), sessions(10)]);

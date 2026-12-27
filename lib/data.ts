@@ -2,6 +2,7 @@ import { getSetting, setSetting, sql } from "@/lib/db";
 import { addDays, todayISO, weekStart } from "@/lib/dates";
 import { energyBudget } from "@/lib/food";
 import { isRun, joinBackToBack } from "@/lib/runs";
+import type { Area, Scores } from "@/lib/planner";
 import { DEFAULT_SETS_PER_WEEK, MUSCLES, PLAN_UPDATE, STARTER_EXERCISES, STARTER_PLAN } from "@/lib/fitness";
 
 // Reading and writing the dashboard's own data (everything that isn't Google, Pinterest or Substack).
@@ -311,4 +312,20 @@ export async function dayEnergy(day: string) {
     protein: Math.round((h?.protein ?? 0) + budget.siteProtein),
     steps: h?.steps ?? null,
   };
+}
+
+// ---------------------------------------------------------------- Your centre
+export type PlannerDay = { day: string; sleep: number | null; water: number };
+
+export async function plannerDays(fromDay: string, toDay: string): Promise<PlannerDay[]> {
+  const s = await sql();
+  const rows = await s`select day, sleep, water from planner_days where day between ${fromDay} and ${toDay} order by day`;
+  return rows.map((r) => ({ day: iso(r.day), sleep: num(r.sleep), water: Number(r.water) }));
+}
+
+/** The latest life wheel score for each area. */
+export async function lifeScores(): Promise<Scores> {
+  const s = await sql();
+  const rows = await s`select distinct on (area) area, score from life_scores order by area, day desc`;
+  return Object.fromEntries(rows.map((r) => [r.area as Area, Number(r.score)])) as Scores;
 }

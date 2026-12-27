@@ -8,6 +8,7 @@ import { SearchBox } from "@/components/SearchBox";
 import { Progress } from "@/components/Charts";
 import { CALORIE_TARGET, searchFoods, type Food } from "@/lib/food";
 import { estimateFood, foodGuessReady } from "@/lib/foodguess";
+import { requireUser } from "@/lib/session";
 import { addFood, addFoodManual, deleteFood } from "../actions";
 
 function AddForm({ f, grams, portion = false }: { f: Pick<Food, "name" | "brand" | "kcal100" | "protein100">; grams: number; portion?: boolean }) {
@@ -58,6 +59,7 @@ function FoodList({ foods }: { foods: Food[] }) {
 }
 
 export default async function FoodPage({ searchParams }: { searchParams: Promise<{ q?: string; ask?: string }> }) {
+  await requireUser();
   if (!hasDatabase()) return <NotReady />;
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();

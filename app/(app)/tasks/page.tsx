@@ -2,9 +2,11 @@ import { niceDate, todayISO } from "@/lib/dates";
 import { listTasks, tryGoogle } from "@/lib/google";
 import { AddTaskForm } from "@/components/AddTaskForm";
 import { findCopies } from "@/lib/taskcopies";
+import { requireUser } from "@/lib/session";
 import { removeTaskCopies, toggleTask } from "../actions";
 
 export default async function Tasks({ searchParams }: { searchParams: Promise<{ done?: string }> }) {
+  await requireUser();
   const showDone = (await searchParams).done === "1";
   const today = todayISO();
   const tasks = await tryGoogle(() => listTasks({ showCompleted: showDone }));

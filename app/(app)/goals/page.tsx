@@ -4,11 +4,13 @@ import { NotReady } from "@/components/NotReady";
 import { hasDatabase, sql } from "@/lib/db";
 import { niceDate } from "@/lib/dates";
 import { goals } from "@/lib/data";
+import { requireUser } from "@/lib/session";
 import { addGoal, reviewGoal, setGoalStatus, updateGoalProgress } from "../actions";
 
 const PROMPTS = ["What moved this forward lately?", "What’s getting in the way?", "Is the target still right?", "What’s the next small step?"];
 
 export default async function Goals() {
+  await requireUser();
   if (!hasDatabase()) return <NotReady />;
   const [active, paused] = await Promise.all([goals("active"), goals("paused")]);
   const s = await sql();

@@ -1,6 +1,6 @@
 # Dashboard
 
-Your private personal dashboard: Today at a glance, fitness (sets, progressive overload, muscle
+Your private personal dashboard: Today at a glance, Your centre (sleep, water, habits, life wheel), fitness (sets, progressive overload, muscle
 groups, bodyweight), Google Calendar and Tasks, Gmail, habits, goals with check-ins, journal,
 books, Pinterest mood boards, Substack and Spotify, money from the finance app, and an evening email at 9pm.
 
@@ -27,7 +27,7 @@ It works like the finance app: a private website on Vercel that only your Google
    - Credentials → Create OAuth client ID → Web application. Authorised redirect URI:
      `https://YOUR-DASHBOARD-ADDRESS/api/auth/callback/google`.
 4. **Vercel → Settings → Environment Variables** (names are in `.env.example`):
-   `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ALLOWED_EMAIL`, `AUTH_URL` (your dashboard
+   `AUTH_SECRET`, `TOKEN_KEY`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ALLOWED_EMAIL`, `AUTH_URL` (your dashboard
    address), `INGEST_KEY`, `CRON_SECRET`, `RESEND_API_KEY`. Optional: `ANTHROPIC_API_KEY`, `MCP_KEY`,
    `PINTEREST_TOKEN`, `FINANCE_SUMMARY_KEY`.
 5. **Redeploy**, open the site and sign in with Google.

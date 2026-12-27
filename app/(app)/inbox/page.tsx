@@ -5,6 +5,7 @@ import { hasDatabase } from "@/lib/db";
 import { inbox } from "@/lib/data";
 import { checkEmailIn } from "@/lib/emailin";
 import { KIND_LABELS, KINDS, type Kind } from "@/lib/sorting";
+import { requireUser } from "@/lib/session";
 import { addInboxNote, inboxDone, inboxToTask, updateInboxNote } from "../actions";
 
 /** Shows web links in a note as tappable links. */
@@ -24,6 +25,7 @@ function WithLinks({ text }: { text: string }) {
 }
 
 export default async function Inbox({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
+  await requireUser();
   if (!hasDatabase()) return <NotReady />;
   await checkEmailIn().catch(() => 0); // picks up anything you emailed in (at most every 10 minutes)
   const picked = (await searchParams).kind;

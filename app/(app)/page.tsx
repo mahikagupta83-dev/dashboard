@@ -16,6 +16,7 @@ import { listBoards, listPins, pinterestReady } from "@/lib/pinterest";
 import { fmtPace, fmtTime, isCardio, paceSec } from "@/lib/runs";
 import { KIND_LABELS, type Kind } from "@/lib/sorting";
 import { latestPosts } from "@/lib/substack";
+import { requireUser } from "@/lib/session";
 import { addInboxNote, inboxDone, inboxToTask, logWeight, startSession, syncPlanToCalendar, toggleHabit, toggleTask } from "./actions";
 
 async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
@@ -60,6 +61,7 @@ function PinCard({ pin, className, label }: { pin?: { image?: string; title?: st
 /** Today. On a computer: every tile (gym and body, to-dos, pins, the week, habits, notes and the rest).
  *  On the phone it stays short: gym and body, what's due, and today's habits (tiles marked desk-only hide). */
 export default async function Today() {
+  await requireUser();
   if (!hasDatabase()) return <NotReady />;
   const firstName = ((await auth())?.user?.name ?? "").split(" ")[0];
   const today = todayISO();

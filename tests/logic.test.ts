@@ -1,10 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 
 import { BUILD_OWN, moveExercise, startAndBest, e1rm, editExerciseList, isPersonalBest, MAX_EXERCISES, nextTarget, parseMachineGuess, progressByDay, QUICK_SESSIONS, rollingAverage, setsPerMuscle, STARTER_EXERCISES, workoutChoices, PLAN_UPDATE } from "../lib/fitness.ts";
 import { addDays, londonHour, quarterOf, weekStart, weekday } from "../lib/dates.ts";
 import { lastDayOfMonth, nudges } from "../lib/nudges.ts";
 import { moveInList } from "../lib/order.ts";
+import { bearerOk } from "../lib/keys.ts";
+import { balance, endOf, focusArea, habitScore, medals, readEvent, sleepText } from "../lib/planner.ts";
 import { readableAccent } from "../lib/theme.ts";
 import { alreadyOpen, findCopies } from "../lib/taskcopies.ts";
 import { energyBudget, forGrams, parseEstimate, parseProduct, parseSearch, shorterQueries } from "../lib/food.ts";
@@ -374,4 +377,67 @@ test("gym: exercises move up and down", () => {
   assert.deepEqual(moveExercise(["A", "B", "C"], "A", "up"), ["A", "B", "C"]);
   assert.deepEqual(moveExercise(["A", "B", "C"], "A", "down"), ["B", "A", "C"]);
   assert.deepEqual(moveExercise(["A"], "Z", "down"), ["A"]);
+});
+
+// ------------------------------------------------------------------ Your centre
+test("centre: balance leaves out what doesn't apply today", () => {
+  const full = { sleep: 8, water: 6, waterGoal: 6, habitsDone: 3, habitsTotal: 3, trained: true };
+  assert.equal(balance(full), 100);
+  assert.equal(balance({ ...full, trained: false }), 75);
+  assert.equal(balance({ ...full, trained: null }), 100);
+  assert.equal(balance({ sleep: null, water: 0, waterGoal: 6, habitsDone: 0, habitsTotal: 0, trained: null }), 0);
+  assert.equal(balance({ ...full, water: 12 }), 100);
+});
+
+test("centre: habit score, focus and medals", () => {
+  const week = ["2026-12-21", "2026-12-22", "2026-12-23"];
+  assert.deepEqual(habitScore([{ target_per_week: 2, days: week }, { target_per_week: 2, days: ["2026-12-01"] }], week), { done: 2, aim: 4, pct: 50 });
+  assert.equal(focusArea({}), null);
+  assert.equal(focusArea({ Career: 7, Rest: 3, Study: 5 }), "Rest");
+  assert.deepEqual(medals({ sleepNights: 4, waterDays: 1, sessions: 3, habitPct: 79, bestStreak: 0 }).filter((m) => m.got).map((m) => m.name), ["Rested", "Strong"]);
+  assert.equal(sleepText(7.25), "7h 15m");
+});
+
+test("centre: events typed the way you'd say them", () => {
+  const today = "2026-12-27"; // a Sunday
+  const r = (t: string, now = "11:00") => { const e = readEvent(t, today, now); return e && [e.title, e.day, e.time, e.minutes, e.repeat.join("")]; };
+  assert.deepEqual(r("dentist Tue 4pm"), ["Dentist", "2026-12-29", "16:00", 60, ""]);
+  assert.deepEqual(r("pilates every mon wed 8am"), ["Pilates", "2026-12-28", "08:00", 60, "02"]);
+  assert.deepEqual(r("Pilates every Mon and Wed at 8am for 45 mins"), ["Pilates", "2026-12-28", "08:00", 45, "02"]);
+  assert.deepEqual(r("Mum's birthday 20 Dec"), ["Mum's birthday", "2027-12-20", null, 60, ""]);
+  assert.deepEqual(r("team call tomorrow 14:30"), ["Team call", "2026-12-28", "14:30", 60, ""]);
+  assert.deepEqual(r("dinner with Priya 3 jan at 7"), ["Dinner with Priya", "2027-01-03", "19:00", 60, ""]);
+  assert.deepEqual(r("sun cream shopping friday 3pm"), ["Sun cream shopping", "2027-01-01", "15:00", 60, ""]);
+  assert.deepEqual(r("gym sunday 9am"), ["Gym", "2027-01-03", "09:00", 60, ""]);
+  assert.deepEqual(r("gym sunday 6pm"), ["Gym", "2026-12-27", "18:00", 60, ""]);
+  assert.deepEqual(r("call home 10am"), ["Call home", "2026-12-28", "10:00", 60, ""]);
+  assert.equal(r("vitamins every day 9am")?.[4], "0123456");
+  assert.equal(r("buy milk"), null);
+  assert.equal(r("tue 4pm"), null);
+  assert.equal(r("party 31 feb"), null);
+  assert.equal(r("party tue 14pm"), null);
+  assert.equal(endOf("2026-12-31", "23:30", 60), "2027-01-01T00:30:00");
+});
+
+// ------------------------------------------------------------------ security
+test("every page checks sign-in itself, before anything else", () => {
+  const pages = (readdirSync("app/(app)", { recursive: true }) as string[]).filter((f) => f.endsWith("page.tsx"));
+  assert.ok(pages.length >= 18);
+  for (const p of pages) assert.match(readFileSync(`app/(app)/${p}`, "utf8"), /export default async function \w+\(.*\) \{\n  await requireUser\(\);/, `${p} doesn't check sign-in`);
+});
+
+test("every action that changes something checks sign-in first", () => {
+  const src = readFileSync("app/(app)/actions.ts", "utf8");
+  for (const [, name, body] of src.matchAll(/export async function (\w+)\([^\n]*\{\n([^\n]*)/g)) if (name !== "signOutAction") assert.match(body, /await guard\(\)/, `${name} doesn't check sign-in`);
+});
+
+test("private keys: only the exact key gets in", () => {
+  process.env.TEST_KEY = "right-key";
+  const ask = (k: string) => bearerOk({ headers: { get: () => k } } as unknown as Request, "TEST_KEY");
+  assert.equal(ask("Bearer right-key"), true);
+  assert.equal(ask("Bearer wrong-key"), false);
+  assert.equal(ask("Bearer right-k\u00e9y"), false); // used to cause an error
+  assert.equal(ask(""), false);
+  delete process.env.TEST_KEY;
+  assert.equal(ask("Bearer "), false);
 });

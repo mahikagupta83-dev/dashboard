@@ -1,4 +1,7 @@
-export default function Study() {
+import { requireUser } from "@/lib/session";
+
+export default async function Study() {
+  await requireUser();
   return (
     <>
       <header className="page-head"><h1>Study tracker</h1></header>

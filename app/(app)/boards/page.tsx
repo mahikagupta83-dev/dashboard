@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { getSetting, setSetting } from "@/lib/db";
 import { quarterOf, todayISO } from "@/lib/dates";
 import { listBoards, listPins, pinterestReady, themeBoard, type Pin } from "@/lib/pinterest";
+import { requireUser } from "@/lib/session";
 import { markQuarterSeen } from "../actions";
 
 /** Picks an accent and a soft colour from the theme board's pins. */
@@ -19,6 +20,7 @@ function paletteFromPins(pins: Pin[]) {
 }
 
 export default async function Boards({ searchParams }: { searchParams: Promise<{ b?: string }> }) {
+  await requireUser();
   const today = todayISO();
   const q = quarterOf(today);
   const qKey = `${today.slice(0, 4)}-Q${q}`;

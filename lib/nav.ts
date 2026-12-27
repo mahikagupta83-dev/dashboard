@@ -1,5 +1,6 @@
 export const NAV = [
   { href: "/", label: "Today" },
+  { href: "/centre", label: "Your centre" },
   { href: "/fitness", label: "Fitness" },
   { href: "/food", label: "Food" },
   { href: "/calendar", label: "Calendar" },
@@ -17,6 +18,7 @@ export const NAV = [
 
 export const BOTTOM = [
   { href: "/", label: "Today" },
+  { href: "/centre", label: "Centre" },
   { href: "/fitness", label: "Fitness" },
   { href: "/food", label: "Food" },
   { href: "/habits", label: "Habits" },

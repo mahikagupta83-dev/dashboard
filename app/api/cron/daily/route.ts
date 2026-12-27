@@ -10,6 +10,7 @@ export async function GET(req: Request) {
   try {
     return Response.json({ result: await sendDailyBrief() });
   } catch (e) {
-    return Response.json({ error: e instanceof Error ? e.message : "failed" }, { status: 500 });
+    console.error("Evening email failed:", e instanceof Error ? e.message : e); // the detail stays in Vercel's logs
+    return Response.json({ error: "failed" }, { status: 500 });
   }
 }

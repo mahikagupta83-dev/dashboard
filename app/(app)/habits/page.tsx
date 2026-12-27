@@ -3,6 +3,7 @@ import { NotReady } from "@/components/NotReady";
 import { getSetting, hasDatabase } from "@/lib/db";
 import { addDays, niceDate, todayISO, WD, weekStart } from "@/lib/dates";
 import { habitsWithLogs, streak } from "@/lib/data";
+import { requireUser } from "@/lib/session";
 import { addHabit, archiveHabit, editHabit, setHabitView, toggleHabit } from "../actions";
 
 const VIEWS = [
@@ -13,6 +14,7 @@ const VIEWS = [
 ] as const;
 
 export default async function Habits({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  await requireUser();
   if (!hasDatabase()) return <NotReady />;
   const saved = await getSetting<string>("habit_view", "ticks");
   const view = (await searchParams).view ?? saved;

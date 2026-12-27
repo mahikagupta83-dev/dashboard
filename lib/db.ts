@@ -80,6 +80,11 @@ alter table watch_workouts add column if not exists km numeric;
 alter table watch_workouts add column if not exists hr int;
 alter table sessions add column if not exists exercises jsonb;
 
+-- 27 Dec: Your centre (sleep, water and the life wheel; each score is kept by day so changes can be seen later).
+create table if not exists planner_days (day date primary key, sleep numeric, water int not null default 0,
+  updated_at timestamptz default now());
+create table if not exists life_scores (day date not null, area text not null, score int not null, primary key (day, area));
+
 create table if not exists sent_emails (day date primary key, sent_at timestamptz default now());
 `;
 

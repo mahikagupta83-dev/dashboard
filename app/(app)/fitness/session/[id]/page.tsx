@@ -6,6 +6,7 @@ import { niceDate, weekday } from "@/lib/dates";
 import { exercises, lastTime, plan, runs, session as getSession, setsForExercise, watchWorkouts } from "@/lib/data";
 import { nextTarget, PLAN_UPDATE, SETS_TARGET, startAndBest } from "@/lib/fitness";
 import { cardioRow, fmtPace, fmtTime, isCardio, kmh, matchesCardio, paceSec } from "@/lib/runs";
+import { requireUser } from "@/lib/session";
 import { deleteSet, editSessionExercises, finishSession, logCardio, logSet } from "../../../actions";
 
 const short = (iso: string) => niceDate(iso, { day: "numeric", month: "short" });
@@ -13,6 +14,7 @@ const short = (iso: string) => niceDate(iso, { day: "numeric", month: "short" })
 /** The gym screen: every exercise on one scrolling page, in the order you choose.
  *  Each shows your starting and best weight, last time, and big buttons to log a set. */
 export default async function SessionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pick?: string }> }) {
+  await requireUser();
   const { id } = await params;
   const { pick } = await searchParams;
   const s = await getSession(Number(id));

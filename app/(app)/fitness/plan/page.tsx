@@ -3,9 +3,11 @@ import { hasDatabase } from "@/lib/db";
 import { WEEKDAYS } from "@/lib/dates";
 import { exercises, muscleTargets, plan, planNeedsSync } from "@/lib/data";
 import { MUSCLES } from "@/lib/fitness";
+import { requireUser } from "@/lib/session";
 import { addExercise, savePlanDay, setMuscleTarget, syncPlanToCalendar } from "../../actions";
 
 export default async function Plan() {
+  await requireUser();
   if (!hasDatabase()) return <NotReady />;
   const [days, exs, targets] = await Promise.all([plan(), exercises(), muscleTargets()]);
   const synced = days.some((d) => d.calendar_event_id);

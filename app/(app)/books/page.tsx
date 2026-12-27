@@ -8,6 +8,7 @@ import { NotReady } from "@/components/NotReady";
 import { SearchBox } from "@/components/SearchBox";
 import { hasDatabase } from "@/lib/db";
 import { books } from "@/lib/data";
+import { requireUser } from "@/lib/session";
 import { deleteBook, updateBook } from "../actions";
 
 type Found = { title: string; author: string; cover?: string; pages?: number };
@@ -28,6 +29,7 @@ async function search(q: string): Promise<Found[]> {
 }
 
 export default async function Books({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  await requireUser();
   if (!hasDatabase()) return <NotReady />;
   const q = (await searchParams).q?.trim();
   const qOk = q && q.length >= 2 ? q : "";

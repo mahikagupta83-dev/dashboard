@@ -1,8 +1,10 @@
 import { addDays, londonMidnight, niceDate, timeOf, todayISO, WD, weekStart } from "@/lib/dates";
 import { listEvents, tone, tryGoogle } from "@/lib/google";
+import { requireUser } from "@/lib/session";
 import { quickAddEvent } from "../actions";
 
 export default async function Calendar({ searchParams }: { searchParams: Promise<{ m?: string; view?: string; d?: string }> }) {
+  await requireUser();
   const sp = await searchParams;
   const today = todayISO();
   const view = sp.view === "day" ? "day" : sp.view === "week" ? "week" : "month";

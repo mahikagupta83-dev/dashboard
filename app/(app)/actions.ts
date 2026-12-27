@@ -10,12 +10,13 @@ import { moveInList } from "@/lib/order";
 import { parseDuration } from "@/lib/runs";
 import { setSetting, sql } from "@/lib/db";
 import { boardUrl } from "@/lib/pinterest";
-import { addDays, todayISO, weekday } from "@/lib/dates";
+import { addDays, timeOf, todayISO, weekday } from "@/lib/dates";
 import { editExerciseList, moveExercise, MUSCLES, parseMachineGuess, workoutChoices } from "@/lib/fitness";
 import { askClaudeImage, claudeConfigured } from "@/lib/claude";
 import { addTask, createEvent, deleteEvent, deleteTask, listTasks, setTaskDone, updateEvent } from "@/lib/google";
 import { alreadyOpen, findCopies } from "@/lib/taskcopies";
 import { forGrams } from "@/lib/food";
+import { AREAS, endOf, readEvent, SLEEP_MAX } from "@/lib/planner";
 
 // Every change made on the site goes through here. Each one checks you're signed in first.
 async function guard() {
@@ -85,7 +86,7 @@ export async function toggleHabit(f: FormData) {
   const s = await sql();
   const del = await s`delete from habit_logs where habit_id = ${id} and day = ${day} returning habit_id`;
   if (!del.length) await s`insert into habit_logs (habit_id, day) values (${id}, ${day}) on conflict do nothing`;
-  done("/habits");
+  done("/habits", "/centre");
 }
 
 /** Renames a habit (and its days-per-week aim). Its ticks and streak stay with it. */
@@ -640,4 +641,54 @@ export async function logCardio(f: FormData) {
   await addManualCardio(day, kind, km && km > 0 && km <= 300 ? km : null, seconds, hr && hr > 30 && hr < 250 ? Math.round(hr) : null);
   const id = str(f, "session");
   done("/fitness", ...(id ? [`/fitness/session/${id}`] : []));
+}
+
+// ------------------------------------------------------------------ Your centre
+/** Sleep or water for a day. Only what changed is sent, so the two never overwrite each other. */
+export async function savePlannerDay(day: string, change: { sleep?: number; water?: number }): Promise<boolean> {
+  await guard();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day > todayISO()) return false;
+  const s = await sql();
+  if (typeof change?.sleep === "number" && change.sleep >= 0 && change.sleep <= SLEEP_MAX) {
+    const h = Math.round(change.sleep * 4) / 4;
+    await s`insert into planner_days (day, sleep) values (${day}, ${h}) on conflict (day) do update set sleep = excluded.sleep, updated_at = now()`;
+  } else if (typeof change?.water === "number" && Number.isInteger(change.water) && change.water >= 0 && change.water <= 20) {
+    await s`insert into planner_days (day, water) values (${day}, ${change.water}) on conflict (day) do update set water = excluded.water, updated_at = now()`;
+  } else return false;
+  done("/centre");
+  return true;
+}
+
+export async function saveLifeScores(f: FormData) {
+  await guard();
+  const s = await sql();
+  for (const a of AREAS) {
+    const v = numOrNull(f, a);
+    if (v === null || !Number.isInteger(v) || v < 1 || v > 10) continue;
+    await s`insert into life_scores (day, area, score) values (${todayISO()}, ${a}, ${v}) on conflict (day, area) do update set score = excluded.score`;
+  }
+  done("/centre");
+}
+
+/** "dentist Tue 4pm" straight into Google Calendar. */
+export async function addTypedEvent(text: string): Promise<{ ok: boolean; message: string }> {
+  await guard();
+  const e = readEvent(String(text).slice(0, 200), todayISO(), timeOf(new Date().toISOString()));
+  if (!e) return { ok: false, message: "Add a name with a day or time, like: dentist Tue 4pm" };
+  const recurrence = e.repeat.length ? [`RRULE:FREQ=WEEKLY;BYDAY=${e.repeat.map((d) => BYDAY[d]).join(",")}`] : undefined;
+  try {
+    await createEvent(e.time
+      ? { title: e.title, start: `${e.day}T${e.time}:00`, end: endOf(e.day, e.time, e.minutes), recurrence }
+      : { title: e.title, start: e.day, end: addDays(e.day, 1), allDay: true, recurrence });
+  } catch {
+    return { ok: false, message: "Google Calendar didn't take it. Try again, or sign out and back in." };
+  }
+  done("/centre", "/calendar");
+  return { ok: true, message: `${e.title} is in your calendar.` };
+}
+
+export async function setVisionBoard(f: FormData) {
+  await guard();
+  await setSetting("vision_board", str(f, "board").slice(0, 300));
+  done("/centre");
 }

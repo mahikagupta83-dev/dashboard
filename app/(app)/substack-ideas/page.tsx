@@ -2,11 +2,13 @@ import { MoveButtons } from "@/components/MoveButtons";
 import { NotReady } from "@/components/NotReady";
 import { hasDatabase } from "@/lib/db";
 import { SUBSTACK_STATUSES, substackIdeas } from "@/lib/data";
+import { requireUser } from "@/lib/session";
 import { addIdea, deleteIdea, updateIdea } from "../actions";
 
 const LABEL: Record<string, string> = { idea: "Idea", drafting: "Drafting", published: "Published" };
 
 export default async function SubstackIdeas({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  await requireUser();
   if (!hasDatabase()) return <NotReady />;
   const picked = (await searchParams).status;
   const all = await substackIdeas();

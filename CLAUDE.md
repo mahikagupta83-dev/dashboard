@@ -6,12 +6,16 @@
 - Say plainly what was tested and what wasn't.
 
 ## Rules
-- No middleware: each page is under `app/(app)/`, whose layout calls `requireUser()` (`lib/session.ts`).
+- No middleware: every page under `app/(app)/` must itself call `await requireUser()` (`lib/session.ts`) as its first line.
+  The layout's check is NOT enough: without its own, a page's data is sent to anyone (found and fixed 27 Dec 2026; a test guards it).
   Every server action in `app/(app)/actions.ts` checks sign-in first. API routes check a key (`lib/keys.ts`).
 - Fitness is the core feature. Fitness maths lives in `lib/fitness.ts` with no database code, so it can be
   tested (`tests/logic.test.ts`). Add tests for new logic.
 - Mood boards come from Pinterest (browse only). Reminders and to-dos live in Google Tasks.
 - Colours come from the quarter's palette (`lib/theme.ts`); a Pinterest board "Theme · Qn" overrides the accent.
+  Exception: Your centre (`/centre`) is pink, lilac and dark pink all year, at the owner's request.
+- Your centre's sums live in `lib/planner.ts` (tested). No mood tracking: the owner doesn't want it.
+- The Content-Security-Policy in `next.config.mjs` blocks anything not listed: add a new image, font or embed host there.
 - No emoji in the interface. Keep touch targets at least 44px.
 
 ## Checking changes

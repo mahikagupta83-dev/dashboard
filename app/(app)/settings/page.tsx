@@ -3,9 +3,11 @@ import { getSetting, hasDatabase } from "@/lib/db";
 import { claudeConfigured } from "@/lib/claude";
 import { mailerConfigured } from "@/lib/mailer";
 import { pinterestReady } from "@/lib/pinterest";
+import { requireUser } from "@/lib/session";
 import { saveList, savePinterestBoards, sendBriefNow, signOutAction } from "../actions";
 
 export default async function Settings() {
+  await requireUser();
   if (!hasDatabase()) return <NotReady />;
   const [pinBoards, pinReady] = await Promise.all([getSetting<string[]>("pinterest_boards", []), pinterestReady()]);
   const [substack, spotify, quotes, directions] = await Promise.all([
