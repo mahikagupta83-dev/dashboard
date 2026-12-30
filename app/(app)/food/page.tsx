@@ -135,6 +135,7 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
           <div><span className="label">Goal</span><b>{energy.goal.toLocaleString("en-GB")}</b><span className="small muted">{CALORIE_TARGET.toLocaleString("en-GB")} + burnt</span></div>
           <div><span className="label">{energy.left >= 0 ? "Left" : "Over"}</span><b>{Math.abs(energy.left).toLocaleString("en-GB")}</b></div>
         </div>
+        <a className="small" href="/fitness/week">See your calorie week</a>
         {log.length === 0 && <p className="muted">Nothing logged here yet today.</p>}
         <ul className="list food-list">
           {log.map((e) => (

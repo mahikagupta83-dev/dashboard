@@ -535,6 +535,17 @@ export async function logWeight(f: FormData) {
   done("/fitness");
 }
 
+/** Height, year of birth and formula, for working out what your body burns at rest. */
+export async function saveBodyFacts(f: FormData) {
+  await guard();
+  const heightCm = numOrNull(f, "height");
+  const birthYear = numOrNull(f, "born");
+  const age = Number(todayISO().slice(0, 4)) - (birthYear ?? 0);
+  if (!heightCm || heightCm < 120 || heightCm > 230 || !birthYear || !Number.isInteger(birthYear) || age < 14 || age > 110) return;
+  await setSetting("body_facts", { heightCm, birthYear, formula: str(f, "formula") === "male" ? "male" : "female" });
+  done("/fitness", "/fitness/week");
+}
+
 /** Removes a weigh-in (e.g. a wrong one that came from Apple Health). Delete it in Health too, or it comes back. */
 export async function deleteWeight(f: FormData) {
   await guard();
