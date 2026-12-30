@@ -216,3 +216,86 @@ export function moveExercise(list: string[], name: string, dir: "up" | "down"): 
   [out[i], out[j]] = [out[j], out[i]];
   return out;
 }
+
+
+// ---------------------------------------------------------------- the week's calories and what they should do to your weight
+/** Roughly how many calories make 1 kg of body weight. A rule of thumb, not exact for any one person. */
+export const KCAL_PER_KG = 7700;
+/** A day with less food logged than this is treated as half-logged, so it can't fake a big deficit. */
+export const PART_LOGGED_BELOW = 800;
+
+export type BodyFacts = { heightCm: number; birthYear: number; formula: "female" | "male" };
+
+/** What your body burns in a day without moving. With height and age: the Mifflin-St Jeor formula.
+ *  Without them: a rougher 22 kcal for each kg. */
+export function restingBurn(kg: number, facts: BodyFacts | null, year: number): number {
+  if (!facts) return Math.round(kg * 22);
+  return Math.round(10 * kg + 6.25 * facts.heightCm - 5 * (year - facts.birthYear) + (facts.formula === "male" ? 5 : -161));
+}
+
+export type EnergyDay = { day: string; eaten: number; moved: number | null };
+/** counted: in the week's total. today / future: not over yet. empty: no food logged. part: too little logged to trust. */
+export type WeekDay = { day: string; eaten: number; moved: number | null; burnt: number | null; deficit: number | null; status: "counted" | "today" | "future" | "empty" | "part" };
+export type WeekEnergy = {
+  start: string; days: WeekDay[]; counted: number; eaten: number; burnt: number;
+  /** burnt minus eaten over the counted days: above 0 is a deficit, below 0 is a surplus. */
+  deficit: number;
+  /** what that should do to your weight, in kg (minus = lighter); null with no counted days. */
+  expectedKg: number | null;
+  /** average weigh-in this week, last week, and the change between them. */
+  avgKg: number | null; prevKg: number | null; actualKg: number | null;
+  finished: boolean;
+};
+
+const oneDp = (n: number) => Math.round(n * 10) / 10 + 0; // + 0 turns -0 into 0
+const plusDays = (iso: string, n: number) => new Date(Date.parse(iso + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+
+function averageKg(weights: { day: string; kg: number }[], from: string): number | null {
+  const to = plusDays(from, 6);
+  const w = weights.filter((x) => x.day >= from && x.day <= to);
+  return w.length ? w.reduce((t, x) => t + x.kg, 0) / w.length : null;
+}
+
+/** One Monday-to-Sunday week. `weights` must be in day order and reach back at least a week before `start`. */
+export function weekEnergy(start: string, today: string, rows: EnergyDay[], weights: { day: string; kg: number }[], facts: BodyFacts | null): WeekEnergy {
+  const days = Array.from({ length: 7 }, (_, i): WeekDay => {
+    const day = plusDays(start, i);
+    const row = rows.find((r) => r.day === day);
+    const eaten = row?.eaten ?? 0;
+    const moved = row?.moved ?? null;
+    const kg = (weights.filter((w) => w.day <= day).at(-1) ?? weights[0])?.kg;
+    const burnt = kg == null || day > today ? null : restingBurn(kg, facts, Number(day.slice(0, 4))) + (moved ?? 0);
+    const status = day > today ? "future" : day === today ? "today" : eaten <= 0 ? "empty" : eaten < PART_LOGGED_BELOW ? "part" : "counted";
+    return { day, eaten, moved, burnt, deficit: status === "counted" && burnt != null ? burnt - eaten : null, status };
+  });
+  const counted = days.filter((d) => d.deficit != null);
+  const sum = (f: (d: WeekDay) => number) => counted.reduce((t, d) => t + f(d), 0);
+  const deficit = sum((d) => d.deficit!);
+  const avg = averageKg(weights, start);
+  const prev = averageKg(weights, plusDays(start, -7));
+  return {
+    start, days, counted: counted.length, eaten: sum((d) => d.eaten), burnt: sum((d) => d.burnt!), deficit,
+    expectedKg: counted.length ? oneDp(-deficit / KCAL_PER_KG) : null,
+    avgKg: avg == null ? null : oneDp(avg), prevKg: prev == null ? null : oneDp(prev),
+    actualKg: avg == null || prev == null ? null : oneDp(avg - prev),
+    finished: plusDays(start, 6) < today,
+  };
+}
+
+/** "0.4 kg lighter", "0.2 kg heavier" or "about the same". */
+export function kgChange(kg: number): string {
+  return kg === 0 ? "about the same" : `${Math.abs(kg).toFixed(1)} kg ${kg < 0 ? "lighter" : "heavier"}`;
+}
+
+/** One plain sentence or two on how the week's calories and the scales compare. */
+export function weightLink(w: WeekEnergy): string {
+  if (w.expectedKg == null) return "Once a full day of food and a weight are logged, this shows what the week should do to your weight.";
+  if (w.actualKg == null) return "Weigh in at least once this week and once the week before, and the scales will show here to compare.";
+  if (!w.finished) return "The week isn’t over, so the two won’t match yet.";
+  if (w.counted < 5) return `Only ${w.counted} of 7 days had enough food logged to count, so the two can’t be compared fairly.`;
+  const gap = oneDp(w.actualKg - w.expectedKg);
+  if (Math.abs(gap) <= 0.3) return "The scales did about what your calories predicted.";
+  return gap > 0
+    ? "You weighed more than your calories predicted. In a single week that is usually water. If it keeps happening for 3 or 4 weeks, some food may be missing from the log, or the burnt figure is a bit high."
+    : "You weighed less than your calories predicted. In a single week that is usually water. If it keeps happening for 3 or 4 weeks, you probably burn more than this estimate.";
+}

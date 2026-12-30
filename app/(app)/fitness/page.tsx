@@ -1,9 +1,10 @@
 import { LineChart, TargetBars } from "@/components/Charts";
 import { NotReady } from "@/components/NotReady";
+import { countedText, WeekTotals } from "@/components/WeekEnergy";
 import { hasDatabase } from "@/lib/db";
 import { addDays, niceDate, todayISO, WD, weekStart, weekday } from "@/lib/dates";
-import { bodyweight, exercises, healthDays, runs, watchWorkouts, lastTime, muscleTargets, plan, planNeedsSync, sessions, setsForExercise, thisWeeksSets } from "@/lib/data";
-import { isPersonalBest, nextTarget, PLAN_UPDATE, progressByDay, rollingAverage, setsPerMuscle } from "@/lib/fitness";
+import { bodyweight, exercises, healthDays, runs, watchWorkouts, lastTime, muscleTargets, plan, planNeedsSync, sessions, setsForExercise, thisWeeksSets, weeksOfEnergy } from "@/lib/data";
+import { isPersonalBest, kgChange, nextTarget, PLAN_UPDATE, progressByDay, rollingAverage, setsPerMuscle } from "@/lib/fitness";
 import { cardioRow, fmtPace, fmtTime, isCardio, kmh, paceSec, runAdvice } from "@/lib/runs";
 import { requireUser } from "@/lib/session";
 import { logRun, logWeight, deleteWeight, markDayDone, startSession, syncPlanToCalendar } from "../actions";
@@ -45,6 +46,7 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
   const quickPicks = [...new Set([...(todayPlan?.exercises ?? []), ...loggedNames, "Back squat", "Hip thrust", "Bench press", "Lat pulldown"])].filter(lift).slice(0, 8);
 
   const needsSync = await planNeedsSync();
+  const calories = (await weeksOfEnergy(weekStart(addDays(today, -1)))).weeks[0];
   const runList = await runs(180);
   const timedRuns = runList.filter((r) => paceSec(r) != null);
   const doneToday = watch.filter((w) => w.day === today);
@@ -151,6 +153,18 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
             </a>
           );
         })}
+      </section>
+
+      <section className="card" id="calories">
+        <div className="card-head"><span className="label">{calories.finished ? "Calories last week" : "Calories this week"}</span><a href="/fitness/week">See the week</a></div>
+        {calories.counted > 0 ? (
+          <>
+            <WeekTotals w={calories} />
+            <p className="small muted">{countedText(calories)}{calories.actualKg != null && ` The scales say ${kgChange(calories.actualKg)} than the week before.`.replace("about the same than", "about the same as")}</p>
+          </>
+        ) : (
+          <p className="small muted">Your burnt, eaten and deficit for the week show here after one full day with food and a weight logged.</p>
+        )}
       </section>
 
       <div className="grid">
