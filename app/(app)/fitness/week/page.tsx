@@ -25,7 +25,7 @@ export default async function CalorieWeek({ searchParams }: { searchParams: Prom
   const w = weeks[0];
   const past = weeks.filter((x) => x.counted > 0 || x.actualKg != null);
   const noWeight = w.days.every((d) => d.burnt == null);
-  const noMoving = w.days.some((d) => d.status === "counted" && d.moved == null && d.total == null);
+  const noMoving = w.days.some((d) => d.status === "counted" && d.moved == null && d.fix?.total == null);
   return (
     <>
       <header className="page-head">

@@ -625,8 +625,8 @@ table.t thead th { font-size: 13px; font-weight: 500; color: var(--muted); borde
 .wbars .day:hover:not(:disabled), .wbars .day[aria-pressed="true"] { background: var(--lilac); }
 .wbars .day:disabled { opacity: 1; cursor: default; }
 .wpick { margin-bottom: 16px; } .wpick .energy { grid-template-columns: repeat(3, 1fr); margin: 8px 0; }
-.wpick form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
-@media (max-width: 700px) { .wpick .energy > div { padding: 12px 8px; } .wpick .energy b { font-size: 22px; } .wpick form { grid-template-columns: 1fr 1fr; } .wpick form button { grid-column: 1 / -1; } }
+.wpick form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 12px; align-items: end; }
+@media (max-width: 700px) { .wpick .energy > div { padding: 12px 8px; } .wpick .energy b { font-size: 22px; } .wpick form { grid-template-columns: 1fr 1fr 1fr; gap: 12px 8px; } .wpick form button { grid-column: 1 / -1; } }
 .wbars .cols { display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 100%; height: 160px; margin-bottom: 8px; border-bottom: 1px solid var(--rule); }
 .wbars .cols i { flex: 0 1 22px; border-radius: 4px 4px 0 0; }
 .wbars li.faint .cols { opacity: .35; }

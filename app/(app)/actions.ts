@@ -11,7 +11,7 @@ import { parseDuration } from "@/lib/runs";
 import { setSetting, sql } from "@/lib/db";
 import { boardUrl } from "@/lib/pinterest";
 import { addDays, pastOrToday, timeOf, todayISO, weekday } from "@/lib/dates";
-import { burnFix, editExerciseList, moveExercise, MUSCLES, parseMachineGuess, workoutChoices } from "@/lib/fitness";
+import { dayFix, editExerciseList, moveExercise, MUSCLES, parseMachineGuess, workoutChoices } from "@/lib/fitness";
 import { askClaudeImage, claudeConfigured } from "@/lib/claude";
 import { addTask, createEvent, deleteEvent, deleteTask, listTasks, setTaskDone, updateEvent } from "@/lib/google";
 import { alreadyOpen, findCopies } from "@/lib/taskcopies";
@@ -551,18 +551,18 @@ export async function saveBodyFacts(f: FormData) {
   done("/fitness", "/fitness/week");
 }
 
-/** A finished day's Move and total calories, copied from the Fitness app. Both blank goes back to the synced figures. */
-export async function saveBurn(f: FormData) {
+/** A finished day's burnt and eaten calories, typed by hand. A blank box goes back to the synced figure. */
+export async function saveDayCalories(f: FormData) {
   await guard();
   const day = str(f, "day");
   const today = todayISO();
   if (!day || day >= today || !pastOrToday(day, today)) return;
-  const fix = burnFix(numOrNull(f, "moved"), numOrNull(f, "total"));
+  const fix = dayFix(numOrNull(f, "moved"), numOrNull(f, "total"), numOrNull(f, "eaten"));
   if (!fix) return;
   const s = await sql();
   if (fix === "clear") await s`delete from burn_fixes where day = ${day}`;
-  else await s`insert into burn_fixes (day, moved, total) values (${day}, ${fix.moved}, ${fix.total})
-               on conflict (day) do update set moved = excluded.moved, total = excluded.total`;
+  else await s`insert into burn_fixes (day, moved, total, eaten) values (${day}, ${fix.moved}, ${fix.total}, ${fix.eaten})
+               on conflict (day) do update set moved = excluded.moved, total = excluded.total, eaten = excluded.eaten`;
   done("/fitness", "/fitness/week");
 }
 

@@ -79,8 +79,9 @@ alter table watch_workouts add column if not exists seconds int;
 alter table watch_workouts add column if not exists km numeric;
 alter table watch_workouts add column if not exists hr int;
 alter table sessions add column if not exists exercises jsonb;
--- Burnt figures typed from the Fitness app. Kept apart from health_days so a Health sync can never overwrite them.
+-- Burnt and eaten figures typed by hand for a finished day. Kept apart from health_days so a Health sync can never overwrite them.
 create table if not exists burn_fixes (day date primary key, moved int, total int);
+alter table burn_fixes add column if not exists eaten int;
 
 -- 27 Dec: Your centre (sleep, water and the life wheel; each score is kept by day so changes can be seen later).
 create table if not exists planner_days (day date primary key, sleep numeric, water int not null default 0,

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { saveBurn } from "@/app/(app)/actions";
+import { saveDayCalories } from "@/app/(app)/actions";
 import { niceDate, WD } from "@/lib/dates";
 import type { WeekDay, WeekEnergy } from "@/lib/fitness";
 
@@ -13,7 +13,7 @@ const WHY = {
   empty: "No food logged, so this day isn’t in the week’s total.", part: "Only part of the food is logged, so this day isn’t in the week’s total.",
 } as const;
 
-/** The tapped day's numbers, shown above the bars, with a way to match a finished day to the Fitness app. */
+/** The tapped day's numbers, shown above the bars, with a way to correct a finished day. */
 function DayNumbers({ d }: { d: WeekDay }) {
   const [saved, setSaved] = useState(false);
   const gap = d.burnt == null ? null : d.burnt - d.eaten;
@@ -30,17 +30,18 @@ function DayNumbers({ d }: { d: WeekDay }) {
       </div>
       {d.status !== "today" && (
         <details>
-          <summary>Match this day to the Fitness app</summary>
+          <summary>Edit this day’s calories</summary>
           <form action={async (f) => {
-            await saveBurn(f);
+            await saveDayCalories(f);
             setSaved(true);
           }} onChange={() => setSaved(false)}>
             <input type="hidden" name="day" value={d.day} />
-            <label className="field">Move (kcal)<input key={`m${d.moved}`} name="moved" type="number" inputMode="numeric" min="0" max="10000" defaultValue={d.moved ?? ""} /></label>
-            <label className="field">Total (kcal)<input key={`t${d.total}`} name="total" type="number" inputMode="numeric" min="500" max="15000" defaultValue={d.total ?? ""} /></label>
+            <label className="field">Eaten (kcal)<input key={`e${d.fix?.eaten}`} name="eaten" type="number" inputMode="numeric" min="0" max="15000" defaultValue={d.fix?.eaten ?? ""} placeholder={String(d.eaten)} /></label>
+            <label className="field">Burnt: Move<input key={`m${d.fix?.moved}`} name="moved" type="number" inputMode="numeric" min="0" max="10000" defaultValue={d.fix?.moved ?? ""} placeholder={d.moved == null ? "" : String(d.moved)} /></label>
+            <label className="field">Burnt: Total<input key={`t${d.fix?.total}`} name="total" type="number" inputMode="numeric" min="500" max="15000" defaultValue={d.fix?.total ?? ""} placeholder={d.burnt == null ? "" : String(d.burnt)} /></label>
             <button type="submit">Save</button>
           </form>
-          <p className="small muted" role="status">{saved ? "Saved." : "Move is the big red number. Total is in small red text under its chart."}</p>
+          <p className="small muted" role="status">{saved ? "Saved." : "Eaten is the whole day’s total and replaces what’s logged. For burnt, copy Move and Total from the Fitness app. Leave a box blank to keep the synced figure."}</p>
         </details>
       )}
     </div>

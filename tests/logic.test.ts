@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 
-import { BUILD_OWN, moveExercise, startAndBest, e1rm, editExerciseList, isPersonalBest, MAX_EXERCISES, nextTarget, parseMachineGuess, progressByDay, QUICK_SESSIONS, rollingAverage, setsPerMuscle, STARTER_EXERCISES, workoutChoices, PLAN_UPDATE, kgChange, burnFix, restingBurn, weekEnergy, weightLink } from "../lib/fitness.ts";
+import { BUILD_OWN, moveExercise, startAndBest, e1rm, editExerciseList, isPersonalBest, MAX_EXERCISES, nextTarget, parseMachineGuess, progressByDay, QUICK_SESSIONS, rollingAverage, setsPerMuscle, STARTER_EXERCISES, workoutChoices, PLAN_UPDATE, kgChange, dayFix, restingBurn, weekEnergy, weightLink } from "../lib/fitness.ts";
 import { addDays, londonHour, quarterOf, weekStart, weekday } from "../lib/dates.ts";
 import { lastDayOfMonth, nudges } from "../lib/nudges.ts";
 import { moveInList } from "../lib/order.ts";
@@ -453,14 +453,14 @@ test("week: unlogged, half-logged and unfinished days never count as a deficit",
 });
 
 test("week: a total typed from the Fitness app beats the estimate", () => {
-  const rows = [{ day: "2026-12-14", eaten: 1500, moved: 300, total: 2000 }, { day: "2026-12-15", eaten: 1500, moved: 300, total: null }];
+  const rows = [{ day: "2026-12-14", eaten: 1500, moved: 300, fix: { moved: null, total: 2000, eaten: null } }, { day: "2026-12-15", eaten: 1500, moved: 300 }];
   const w = weekEnergy("2026-12-14", "2026-12-30", rows, [{ day: "2026-12-14", kg: 60 }], null);
   assert.deepEqual(w.days.slice(0, 2).map((d) => [d.burnt, d.deficit]), [[2000, 500], [1620, 120]]);
   assert.equal(weekEnergy("2026-12-14", "2026-12-30", rows, [], null).days[0].burnt, 2000); // no weight needed
-  assert.equal(burnFix(null, null), "clear");
-  assert.deepEqual(burnFix(300.4, 2000), { moved: 300, total: 2000 });
-  assert.deepEqual(burnFix(300, null), { moved: 300, total: null });
-  assert.deepEqual([burnFix(2000, 300), burnFix(-1, null), burnFix(null, 20)], [null, null, null]); // swapped or impossible
+  assert.equal(dayFix(null, null, null), "clear");
+  assert.deepEqual(dayFix(300.4, 2000, null), { moved: 300, total: 2000, eaten: null });
+  assert.deepEqual(dayFix(null, null, 1650), { moved: null, total: null, eaten: 1650 });
+  assert.deepEqual([dayFix(2000, 300, null), dayFix(-1, null, null), dayFix(null, 20, null), dayFix(null, null, 99999)], [null, null, null, null]);
 });
 
 test("week: says so when the scales and the calories disagree", () => {

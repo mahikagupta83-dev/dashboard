@@ -320,7 +320,7 @@ async function energyDays(fromDay: string, toDay: string): Promise<EnergyDay[]> 
   const [health, foods, fixes] = await Promise.all([
     s`select day, calories, active_kcal, updated_at from health_days where day between ${fromDay} and ${toDay}`,
     s`select * from food_log where day between ${fromDay} and ${toDay}`.then((r) => r.map(foodRow)),
-    s`select day, moved, total from burn_fixes where day between ${fromDay} and ${toDay}`,
+    s`select day, moved, total, eaten from burn_fixes where day between ${fromDay} and ${toDay}`,
   ]);
   const days = new Set([...health.map((h) => iso(h.day)), ...fixes.map((x) => iso(x.day)), ...foods.map((f) => f.day)]);
   return [...days].map((day) => {
@@ -330,7 +330,10 @@ async function energyDays(fromDay: string, toDay: string): Promise<EnergyDay[]> 
       foods: foods.filter((f) => f.day === day), active: num(h?.active_kcal),
     });
     const fix = fixes.find((x) => iso(x.day) === day);
-    return { day, eaten: b.eaten, moved: num(fix?.moved) ?? num(h?.active_kcal), total: num(fix?.total) };
+    return {
+      day, eaten: num(fix?.eaten) ?? b.eaten, moved: num(fix?.moved) ?? num(h?.active_kcal),
+      fix: fix ? { moved: num(fix.moved), total: num(fix.total), eaten: num(fix.eaten) } : null,
+    };
   });
 }
 
