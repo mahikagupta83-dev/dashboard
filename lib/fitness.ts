@@ -233,9 +233,19 @@ export function restingBurn(kg: number, facts: BodyFacts | null, year: number): 
   return Math.round(10 * kg + 6.25 * facts.heightCm - 5 * (year - facts.birthYear) + (facts.formula === "male" ? 5 : -161));
 }
 
-export type EnergyDay = { day: string; eaten: number; moved: number | null };
+/** total: the whole day's burn copied from the Fitness app, when it was typed in. It beats the estimate. */
+export type EnergyDay = { day: string; eaten: number; moved: number | null; total?: number | null };
+
+/** The day's Move and total calories as typed from the Fitness app. "clear" when both are blank, null when they can't be right. */
+export function burnFix(moved: number | null, total: number | null): { moved: number | null; total: number | null } | "clear" | null {
+  if (moved == null && total == null) return "clear";
+  if (moved != null && (moved < 0 || moved > 10000)) return null;
+  if (total != null && (total < 500 || total > 15000 || (moved != null && total < moved))) return null;
+  return { moved: moved == null ? null : Math.round(moved), total: total == null ? null : Math.round(total) };
+}
+
 /** counted: in the week's total. today / future: not over yet. empty: no food logged. part: too little logged to trust. */
-export type WeekDay = { day: string; eaten: number; moved: number | null; burnt: number | null; deficit: number | null; status: "counted" | "today" | "future" | "empty" | "part" };
+export type WeekDay = { day: string; eaten: number; moved: number | null; total: number | null; burnt: number | null; deficit: number | null; status: "counted" | "today" | "future" | "empty" | "part" };
 export type WeekEnergy = {
   start: string; days: WeekDay[]; counted: number; eaten: number; burnt: number;
   /** burnt minus eaten over the counted days: above 0 is a deficit, below 0 is a surplus. */
@@ -264,9 +274,10 @@ export function weekEnergy(start: string, today: string, rows: EnergyDay[], weig
     const eaten = row?.eaten ?? 0;
     const moved = row?.moved ?? null;
     const kg = (weights.filter((w) => w.day <= day).at(-1) ?? weights[0])?.kg;
-    const burnt = kg == null || day > today ? null : restingBurn(kg, facts, Number(day.slice(0, 4))) + (moved ?? 0);
+    const total = row?.total ?? null;
+    const burnt = day > today ? null : total ?? (kg == null ? null : restingBurn(kg, facts, Number(day.slice(0, 4))) + (moved ?? 0));
     const status = day > today ? "future" : day === today ? "today" : eaten <= 0 ? "empty" : eaten < PART_LOGGED_BELOW ? "part" : "counted";
-    return { day, eaten, moved, burnt, deficit: status === "counted" && burnt != null ? burnt - eaten : null, status };
+    return { day, eaten, moved, total, burnt, deficit: status === "counted" && burnt != null ? burnt - eaten : null, status };
   });
   const counted = days.filter((d) => d.deficit != null);
   const sum = (f: (d: WeekDay) => number) => counted.reduce((t, d) => t + f(d), 0);

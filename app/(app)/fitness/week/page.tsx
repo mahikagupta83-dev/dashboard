@@ -1,5 +1,6 @@
 import { NotReady } from "@/components/NotReady";
-import { countedText, PredictedAndActual, WeekBars, WeekTotals } from "@/components/WeekEnergy";
+import { countedText, PredictedAndActual, WeekTotals } from "@/components/WeekEnergy";
+import { WeekBars } from "@/components/WeekBars";
 import { hasDatabase } from "@/lib/db";
 import { weeksOfEnergy } from "@/lib/data";
 import { addDays, niceDate, todayISO, WD, weekStart } from "@/lib/dates";
@@ -24,7 +25,7 @@ export default async function CalorieWeek({ searchParams }: { searchParams: Prom
   const w = weeks[0];
   const past = weeks.filter((x) => x.counted > 0 || x.actualKg != null);
   const noWeight = w.days.every((d) => d.burnt == null);
-  const noMoving = w.days.some((d) => d.status === "counted" && d.moved == null);
+  const noMoving = w.days.some((d) => d.status === "counted" && d.moved == null && d.total == null);
   return (
     <>
       <header className="page-head">
@@ -44,7 +45,7 @@ export default async function CalorieWeek({ searchParams }: { searchParams: Prom
           <>
             <WeekTotals w={w} />
             <p className="small muted">{countedText(w)}</p>
-            <WeekBars w={w} />
+            <WeekBars key={w.start} w={w} />
             {noMoving && <p className="small muted">Apple Health didn’t send calories burnt moving for some days, so the real burn and deficit are probably higher.</p>}
             <details>
               <summary>Day by day</summary>
@@ -98,7 +99,7 @@ export default async function CalorieWeek({ searchParams }: { searchParams: Prom
 
       <section className="card" id="burn">
         <div className="card-head"><span className="label">How “burnt” is worked out</span></div>
-        <p>What your body burns just by being alive, plus the calories Apple Health says you burnt moving.</p>
+        <p>What your body burns just by being alive, plus the calories Apple Health says you burnt moving. If you type in a day’s total from the Fitness app, that is used instead.</p>
         <p className="small muted">{facts ? "The resting part uses your weight, height and age." : "The resting part is a rough guess from your weight alone. Add your height and year of birth to make it more accurate."}</p>
         <details open={!facts}>
           <summary>{facts ? "Change height or year of birth" : "Add height and year of birth"}</summary>

@@ -317,18 +317,20 @@ export async function dayEnergy(day: string) {
 /** Eaten and burnt moving for each day in a range, by the same rules as dayEnergy. Days with nothing are left out. */
 async function energyDays(fromDay: string, toDay: string): Promise<EnergyDay[]> {
   const s = await sql();
-  const [health, foods] = await Promise.all([
+  const [health, foods, fixes] = await Promise.all([
     s`select day, calories, active_kcal, updated_at from health_days where day between ${fromDay} and ${toDay}`,
     s`select * from food_log where day between ${fromDay} and ${toDay}`.then((r) => r.map(foodRow)),
+    s`select day, moved, total from burn_fixes where day between ${fromDay} and ${toDay}`,
   ]);
-  const days = new Set([...health.map((h) => iso(h.day)), ...foods.map((f) => f.day)]);
+  const days = new Set([...health.map((h) => iso(h.day)), ...fixes.map((x) => iso(x.day)), ...foods.map((f) => f.day)]);
   return [...days].map((day) => {
     const h = health.find((x) => iso(x.day) === day);
     const b = energyBudget({
       healthEaten: num(h?.calories), healthReadAt: h?.updated_at ? new Date(h.updated_at).toISOString() : null,
       foods: foods.filter((f) => f.day === day), active: num(h?.active_kcal),
     });
-    return { day, eaten: b.eaten, moved: num(h?.active_kcal) };
+    const fix = fixes.find((x) => iso(x.day) === day);
+    return { day, eaten: b.eaten, moved: num(fix?.moved) ?? num(h?.active_kcal), total: num(fix?.total) };
   });
 }
 

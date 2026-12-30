@@ -11,7 +11,7 @@ import { parseDuration } from "@/lib/runs";
 import { setSetting, sql } from "@/lib/db";
 import { boardUrl } from "@/lib/pinterest";
 import { addDays, pastOrToday, timeOf, todayISO, weekday } from "@/lib/dates";
-import { editExerciseList, moveExercise, MUSCLES, parseMachineGuess, workoutChoices } from "@/lib/fitness";
+import { burnFix, editExerciseList, moveExercise, MUSCLES, parseMachineGuess, workoutChoices } from "@/lib/fitness";
 import { askClaudeImage, claudeConfigured } from "@/lib/claude";
 import { addTask, createEvent, deleteEvent, deleteTask, listTasks, setTaskDone, updateEvent } from "@/lib/google";
 import { alreadyOpen, findCopies } from "@/lib/taskcopies";
@@ -548,6 +548,21 @@ export async function saveBodyFacts(f: FormData) {
   const age = Number(todayISO().slice(0, 4)) - (birthYear ?? 0);
   if (!heightCm || heightCm < 120 || heightCm > 230 || !birthYear || !Number.isInteger(birthYear) || age < 14 || age > 110) return;
   await setSetting("body_facts", { heightCm, birthYear, formula: str(f, "formula") === "male" ? "male" : "female" });
+  done("/fitness", "/fitness/week");
+}
+
+/** A finished day's Move and total calories, copied from the Fitness app. Both blank goes back to the synced figures. */
+export async function saveBurn(f: FormData) {
+  await guard();
+  const day = str(f, "day");
+  const today = todayISO();
+  if (!day || day >= today || !pastOrToday(day, today)) return;
+  const fix = burnFix(numOrNull(f, "moved"), numOrNull(f, "total"));
+  if (!fix) return;
+  const s = await sql();
+  if (fix === "clear") await s`delete from burn_fixes where day = ${day}`;
+  else await s`insert into burn_fixes (day, moved, total) values (${day}, ${fix.moved}, ${fix.total})
+               on conflict (day) do update set moved = excluded.moved, total = excluded.total`;
   done("/fitness", "/fitness/week");
 }
 

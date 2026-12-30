@@ -617,10 +617,16 @@ table.t thead th { font-size: 13px; font-weight: 500; color: var(--muted); borde
 .energy > .key { background: var(--pop2); }
 .wbars { --c-burnt: var(--accent); --c-eaten: #9B7FD6; margin: 0; }
 .wbars i { display: block; } .wbars .burnt { background: var(--c-burnt); } .wbars .eaten { background: var(--c-eaten); }
-.wbars figcaption { display: flex; gap: 16px; margin-bottom: 12px; } .wbars figcaption span { display: inline-flex; align-items: center; gap: 6px; }
+.wbars figcaption { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 12px; } .wbars figcaption span { display: inline-flex; align-items: center; gap: 6px; }
 .wbars figcaption i { width: 12px; height: 12px; border-radius: 4px; }
 .wbars ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.wbars li { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 14px; }
+.wbars .day { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; width: 100%; height: auto; min-height: 44px; padding: 8px 2px;
+  border: 0; border-radius: 16px; background: none; color: var(--ink); font: 400 14px/1.55 var(--face-body); text-align: center; white-space: normal; }
+.wbars .day:hover:not(:disabled), .wbars .day[aria-pressed="true"] { background: var(--lilac); }
+.wbars .day:disabled { opacity: 1; cursor: default; }
+.wpick { margin-bottom: 16px; } .wpick .energy { grid-template-columns: repeat(3, 1fr); margin: 8px 0; }
+.wpick form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+@media (max-width: 700px) { .wpick .energy > div { padding: 12px 8px; } .wpick .energy b { font-size: 22px; } .wpick form { grid-template-columns: 1fr 1fr; } .wpick form button { grid-column: 1 / -1; } }
 .wbars .cols { display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 100%; height: 160px; margin-bottom: 8px; border-bottom: 1px solid var(--rule); }
 .wbars .cols i { flex: 0 1 22px; border-radius: 4px 4px 0 0; }
 .wbars li.faint .cols { opacity: .35; }
