@@ -537,7 +537,7 @@ export async function logWeight(f: FormData) {
   const keepHere = day < today;
   await s`insert into bodyweight (day, kg, source, sent_to_health) values (${day}, ${kg}, 'site', ${keepHere})
           on conflict (day) do update set kg = excluded.kg, source = 'site', sent_to_health = excluded.sent_to_health, updated_at = now()`;
-  done("/fitness");
+  done("/fitness", "/fitness/week");
 }
 
 /** Height, year of birth and formula, for working out what your body burns at rest. */
@@ -558,7 +558,7 @@ export async function deleteWeight(f: FormData) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
   const s = await sql();
   await s`delete from bodyweight where day = ${day}`;
-  done("/fitness");
+  done("/fitness", "/fitness/week");
 }
 
 // ---------------------------------------------------------------- settings
