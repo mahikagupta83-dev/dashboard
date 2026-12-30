@@ -612,3 +612,20 @@ table.t thead th { font-size: 13px; font-weight: 500; color: var(--muted); borde
 .centre .c-typed input { width: 46px; padding: 4px 2px; text-align: center; -moz-appearance: textfield; } .c-typed input::-webkit-inner-spin-button { appearance: none; }
 .c-sleep > p:empty { display: none; }
 .centre button.sr { min-height: 0; padding: 0; }
+
+/* ------------------------------------------------------------------ calorie week */
+.energy > .key { background: var(--pop2); }
+.wbars { --c-burnt: var(--accent); --c-eaten: #9B7FD6; margin: 0; }
+.wbars i { display: block; } .wbars .burnt { background: var(--c-burnt); } .wbars .eaten { background: var(--c-eaten); }
+.wbars figcaption { display: flex; gap: 16px; margin-bottom: 12px; } .wbars figcaption span { display: inline-flex; align-items: center; gap: 6px; }
+.wbars figcaption i { width: 12px; height: 12px; border-radius: 4px; }
+.wbars ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.wbars li { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 14px; }
+.wbars .cols { display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 100%; height: 160px; margin-bottom: 8px; border-bottom: 1px solid var(--rule); }
+.wbars .cols i { flex: 0 1 22px; border-radius: 4px 4px 0 0; }
+.wbars li.faint .cols { opacity: .35; }
+.wbars li .small { font-size: 12px; line-height: 1.25; }
+.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.versus > div { display: flex; flex-direction: column; gap: 4px; } .versus b { font-size: 24px; line-height: 1.15; }
+.facts { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 12px; align-items: end; }
+@media (max-width: 700px) { .facts { grid-template-columns: 1fr 1fr; } }

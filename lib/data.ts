@@ -3,7 +3,7 @@ import { addDays, todayISO, weekStart } from "@/lib/dates";
 import { energyBudget } from "@/lib/food";
 import { isRun, joinBackToBack } from "@/lib/runs";
 import type { Area, Scores } from "@/lib/planner";
-import { DEFAULT_SETS_PER_WEEK, MUSCLES, PLAN_UPDATE, STARTER_EXERCISES, STARTER_PLAN } from "@/lib/fitness";
+import { type BodyFacts, DEFAULT_SETS_PER_WEEK, type EnergyDay, weekEnergy, MUSCLES, PLAN_UPDATE, STARTER_EXERCISES, STARTER_PLAN } from "@/lib/fitness";
 
 // Reading and writing the dashboard's own data (everything that isn't Google, Pinterest or Substack).
 
@@ -312,6 +312,39 @@ export async function dayEnergy(day: string) {
     protein: Math.round((h?.protein ?? 0) + budget.siteProtein),
     steps: h?.steps ?? null,
   };
+}
+
+/** Eaten and burnt moving for each day in a range, by the same rules as dayEnergy. Days with nothing are left out. */
+async function energyDays(fromDay: string, toDay: string): Promise<EnergyDay[]> {
+  const s = await sql();
+  const [health, foods] = await Promise.all([
+    s`select day, calories, active_kcal, updated_at from health_days where day between ${fromDay} and ${toDay}`,
+    s`select * from food_log where day between ${fromDay} and ${toDay}`.then((r) => r.map(foodRow)),
+  ]);
+  const days = new Set([...health.map((h) => iso(h.day)), ...foods.map((f) => f.day)]);
+  return [...days].map((day) => {
+    const h = health.find((x) => iso(x.day) === day);
+    const b = energyBudget({
+      healthEaten: num(h?.calories), healthReadAt: h?.updated_at ? new Date(h.updated_at).toISOString() : null,
+      foods: foods.filter((f) => f.day === day), active: num(h?.active_kcal),
+    });
+    return { day, eaten: b.eaten, moved: num(h?.active_kcal) };
+  });
+}
+
+/** Weeks of calories against weight, newest first: the week starting `start` and the ones before it. */
+export async function weeksOfEnergy(start: string, count = 1) {
+  const first = addDays(start, -7 * (count - 1));
+  const s = await sql();
+  const [rows, weightRows, facts] = await Promise.all([
+    energyDays(first, addDays(start, 6)),
+    // Further back than the weeks shown, so an older weigh-in can still be used to work out the burn.
+    s`select day, kg from bodyweight where day between ${addDays(first, -90)} and ${addDays(start, 6)} order by day`,
+    getSetting<BodyFacts | null>("body_facts", null),
+  ]);
+  const weights = weightRows.map((r) => ({ day: iso(r.day), kg: Number(r.kg) }));
+  const today = todayISO();
+  return { facts, weeks: Array.from({ length: count }, (_, i) => weekEnergy(addDays(start, -7 * i), today, rows, weights, facts)) };
 }
 
 // ---------------------------------------------------------------- Your centre

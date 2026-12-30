@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 
-import { BUILD_OWN, moveExercise, startAndBest, e1rm, editExerciseList, isPersonalBest, MAX_EXERCISES, nextTarget, parseMachineGuess, progressByDay, QUICK_SESSIONS, rollingAverage, setsPerMuscle, STARTER_EXERCISES, workoutChoices, PLAN_UPDATE } from "../lib/fitness.ts";
+import { BUILD_OWN, moveExercise, startAndBest, e1rm, editExerciseList, isPersonalBest, MAX_EXERCISES, nextTarget, parseMachineGuess, progressByDay, QUICK_SESSIONS, rollingAverage, setsPerMuscle, STARTER_EXERCISES, workoutChoices, PLAN_UPDATE, kgChange, restingBurn, weekEnergy, weightLink } from "../lib/fitness.ts";
 import { addDays, londonHour, quarterOf, weekStart, weekday } from "../lib/dates.ts";
 import { lastDayOfMonth, nudges } from "../lib/nudges.ts";
 import { moveInList } from "../lib/order.ts";
@@ -413,6 +413,50 @@ test("centre: events typed the way you'd say them", () => {
   assert.equal(r("party 31 feb"), null);
   assert.equal(r("party tue 14pm"), null);
   assert.equal(endOf("2026-12-31", "23:30", 60), "2027-01-01T00:30:00");
+});
+
+// ------------------------------------------------------------------ the week's calories
+test("week: resting burn uses height and age when known", () => {
+  assert.equal(restingBurn(60, null, 2026), 1320);
+  assert.equal(restingBurn(60, { heightCm: 165, birthYear: 1996, formula: "female" }, 2026), 1320); // 600 + 1031.25 - 150 - 161
+  assert.equal(restingBurn(80, { heightCm: 180, birthYear: 1986, formula: "male" }, 2026), 1730);
+});
+
+const fullWeek = (eaten: number, moved: number | null) => Array.from({ length: 7 }, (_, i) => ({ day: `2026-12-${14 + i}`, eaten, moved }));
+
+test("week: deficit, and the weight change it should mean against the scales", () => {
+  const weights = [{ day: "2026-12-08", kg: 60.4 }, { day: "2026-12-12", kg: 60 }, { day: "2026-12-15", kg: 60 }, { day: "2026-12-19", kg: 59.6 }];
+  const w = weekEnergy("2026-12-14", "2026-12-30", fullWeek(1400, 400), weights, null);
+  // The 14th uses the last weigh-in before it (60 kg); the 19th and 20th use 59.6 kg.
+  assert.equal(w.burnt, 5 * (1320 + 400) + 2 * (1311 + 400));
+  assert.equal(w.deficit, w.burnt - 9800);
+  assert.equal(w.counted, 7);
+  assert.equal(w.expectedKg, -0.3); // 2222 / 7700
+  assert.deepEqual([w.prevKg, w.avgKg, w.actualKg, w.finished], [60.2, 59.8, -0.4, true]);
+  assert.equal(weightLink(w), "The scales did about what your calories predicted.");
+});
+
+test("week: unlogged, half-logged and unfinished days never count as a deficit", () => {
+  const rows = [{ day: "2026-12-28", eaten: 1500, moved: null }, { day: "2026-12-29", eaten: 300, moved: 500 }, { day: "2026-12-30", eaten: 900, moved: 100 }];
+  const weights = [{ day: "2026-12-28", kg: 60 }];
+  const w = weekEnergy("2026-12-28", "2026-12-30", rows, weights, null);
+  assert.deepEqual(w.days.map((d) => d.status), ["counted", "part", "today", "future", "future", "future", "future"]);
+  assert.equal(w.counted, 1);
+  assert.equal(w.deficit, -180); // ate more than burnt: a surplus
+  assert.equal(w.actualKg, null);
+  assert.match(weightLink(w), /^Weigh in/);
+  assert.equal(weekEnergy("2026-12-21", "2026-12-30", [], weights, null).days[0].status, "empty");
+  // With no weight at all there's nothing to work the burn out from.
+  const none = weekEnergy("2026-12-28", "2026-12-30", rows, [], null);
+  assert.deepEqual([none.counted, none.expectedKg, none.days[0].burnt], [0, null, null]);
+});
+
+test("week: says so when the scales and the calories disagree", () => {
+  const at = (kg: number) => [{ day: "2026-12-10", kg: 60 }, { day: "2026-12-16", kg }];
+  assert.match(weightLink(weekEnergy("2026-12-14", "2026-12-30", fullWeek(1400, 400), at(61), null)), /weighed more/);
+  assert.match(weightLink(weekEnergy("2026-12-14", "2026-12-30", fullWeek(1400, 400), at(58.5), null)), /weighed less/);
+  assert.match(weightLink(weekEnergy("2026-12-14", "2026-12-30", fullWeek(1400, 400).slice(0, 3), at(60), null)), /Only 3 of 7/);
+  assert.deepEqual([kgChange(-0.4), kgChange(0.25), kgChange(0)], ["0.4 kg lighter", "0.3 kg heavier", "about the same"]);
 });
 
 // ------------------------------------------------------------------ security
