@@ -231,15 +231,18 @@ export default async function Fitness({ searchParams }: { searchParams: Promise<
             ariaLabel="Daily bodyweight with a 7-day average line"
           />
           <form className="inline" action={logWeight}>
-            <label className="sr" htmlFor="kg">Today’s weight in kg</label>
-            <input id="kg" name="kg" inputMode="decimal" placeholder="Today's weight (kg)" />
+            <label className="sr" htmlFor="kg-day">Day you weighed in</label>
+            <input id="kg-day" name="day" type="date" defaultValue={todayISO()} max={todayISO()} required />
+            <label className="sr" htmlFor="kg">Weight in kg</label>
+            <input id="kg" name="kg" inputMode="decimal" placeholder="Weight (kg)" required />
             <button type="submit" className="dark">Save</button>
           </form>
+          <p className="small muted">Missed a day? Change the date. Saving a day that already has a weight replaces it. Past days are saved here only, not in Apple Health.</p>
           {weights.length > 0 && (
             <details>
-              <summary>Recent weigh-ins (fix or delete one)</summary>
+              <summary>Weigh-ins, last 60 days (fix or delete one)</summary>
               <ul className="list" style={{ marginTop: 6 }}>
-                {[...weights].reverse().slice(0, 10).map((w) => (
+                {[...weights].reverse().map((w) => (
                   <li key={w.day} className="between small">
                     <span>{niceDate(w.day, { weekday: "short", day: "numeric", month: "short" })} · <b>{w.kg} kg</b> <span className="muted">· {w.source === "site" ? "typed here" : "Apple Health"}</span></span>
                     <form action={deleteWeight}><input type="hidden" name="day" value={w.day} /><button type="submit" className="ghost small" aria-label={`Delete ${w.kg} kg on ${w.day}`}>Delete</button></form>

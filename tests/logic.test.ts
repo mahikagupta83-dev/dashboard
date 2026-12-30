@@ -492,6 +492,18 @@ test("centre: sleep can be typed to the minute", () => {
   assert.equal(typedSleep("25", "0"), null);
 });
 
+import { pastOrToday } from "../lib/dates.ts";
+
+test("a weight can be for today or a past day, never the future", () => {
+  assert.equal(pastOrToday("", "2026-12-30"), "2026-12-30");
+  assert.equal(pastOrToday("2026-12-30", "2026-12-30"), "2026-12-30");
+  assert.equal(pastOrToday("2026-12-27", "2026-12-30"), "2026-12-27");
+  assert.equal(pastOrToday("2026-12-31", "2026-12-30"), null);
+  assert.equal(pastOrToday("2026-02-31", "2026-12-30"), null);
+  assert.equal(pastOrToday("0026-12-27", "2026-12-30"), null);
+  assert.equal(pastOrToday("yesterday", "2026-12-30"), null);
+});
+
 test("evening email: calories left box", () => {
   const day = (eaten: number, burnt = 0) => ({ eaten, burnt, goal: 1500 + burnt, left: 1500 + burnt - eaten, protein: 80 });
   assert.equal(calorieHeadline(day(1190, 400)).big, "710 kcal left");

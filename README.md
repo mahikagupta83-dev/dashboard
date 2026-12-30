@@ -45,6 +45,7 @@ Every request uses the header `Authorization: Bearer YOUR_INGEST_KEY` and `Conte
 **Health ⇄ dashboard** — one Shortcut, one request to `POST /api/health/sync` with a Dictionary
 `weight`, `weight_date` (ISO 8601), `calories`, `protein`, `steps`. The reply's `weights` are weights typed on
 the site: Repeat with Each → Log Health Sample (Weight). Run it by an Automation (Time of Day, Run Immediately).
+A weight added for a past day stays on the site and is not sent to Apple Health.
 MyFitnessPal writes your food to Apple Health, so step 3 picks it up.
 
 **Texts in** (Automation → Message → from chosen people, or containing a word like "dash"):

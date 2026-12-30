@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { addFoodManual, addInboxNote, logWeight, quickAddTask } from "@/app/(app)/actions";
+import { todayISO } from "@/lib/dates";
 
 /** The round "+" button on every page: jot a note into Tangled thoughts without leaving the page. */
 const ADD = [
@@ -27,7 +28,7 @@ type Mode = "thought" | "todo" | "weight" | "kcal";
 const COPY: Record<Mode, { title: string; saved: string }> = {
   thought: { title: "Tangled thoughts", saved: "Saved to Tangled thoughts" },
   todo: { title: "New to-do", saved: "Added to your to-dos" },
-  weight: { title: "Today’s weight", saved: "Weight saved" },
+  weight: { title: "Weight", saved: "Weight saved" },
   kcal: { title: "Calories", saved: "Calories added" },
 };
 
@@ -67,6 +68,7 @@ export function JotButton() {
           {mode === "thought" && <textarea ref={box} id="jot-body" name="body" placeholder="A thought, something to research… (start with Research: or Idea: to file it)" required />}
           {mode === "todo" && <input ref={box2} id="jot-body" name="title" placeholder="What needs doing?" required />}
           {mode === "weight" && <input ref={box2} id="jot-body" name="kg" inputMode="decimal" placeholder="kg, e.g. 63" required />}
+          {mode === "weight" && <label className="field">Day<input name="day" type="date" defaultValue={todayISO()} max={todayISO()} required /></label>}
           {mode === "kcal" && <input ref={box2} id="jot-body" name="kcal" type="number" inputMode="numeric" min="1" max="5000" placeholder="kcal, e.g. 350" required />}
           {mode === "kcal" && <input name="name" aria-label="What it was (optional)" placeholder="What it was (optional)" />}
           <div className="row" style={{ justifyContent: "flex-end" }}>

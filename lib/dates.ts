@@ -11,6 +11,14 @@ export function addDays(iso: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** The day a weight is for: blank means today. Null for a day that hasn't happened yet or isn't a real date. */
+export function pastOrToday(raw: string, today: string): string | null {
+  if (!raw) return today;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || raw < "2000-01-01" || raw > today) return null;
+  const d = new Date(raw + "T12:00:00Z");
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === raw ? raw : null;
+}
+
 /** Monday of the week containing iso. */
 export function weekStart(iso: string): string {
   const d = new Date(iso + "T12:00:00Z");
