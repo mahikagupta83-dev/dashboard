@@ -209,6 +209,7 @@ export default async function Today() {
             <input id="kg-today" name="kg" inputMode="decimal" placeholder="Today’s weight (kg)" />
             <button type="submit">Save</button>
           </form>
+          <a className="small" href="/fitness#weight" style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>Add a past day’s weight</a>
           {avg && <div className="between small desk-only"><span>7-day average</span><span>{avg.avg} kg</span></div>}
           <div className="row desk-only">
             <a className="btn ghost small" href="/food">Log food</a>

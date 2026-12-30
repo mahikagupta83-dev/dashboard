@@ -446,3 +446,15 @@ test("centre: sleep can be typed to the minute", () => {
   assert.equal(typedSleep("7", "75"), null);
   assert.equal(typedSleep("25", "0"), null);
 });
+
+import { pastOrToday } from "../lib/dates.ts";
+
+test("a weight can be for today or a past day, never the future", () => {
+  assert.equal(pastOrToday("", "2026-12-30"), "2026-12-30");
+  assert.equal(pastOrToday("2026-12-30", "2026-12-30"), "2026-12-30");
+  assert.equal(pastOrToday("2026-12-27", "2026-12-30"), "2026-12-27");
+  assert.equal(pastOrToday("2026-12-31", "2026-12-30"), null);
+  assert.equal(pastOrToday("2026-02-31", "2026-12-30"), null);
+  assert.equal(pastOrToday("0026-12-27", "2026-12-30"), null);
+  assert.equal(pastOrToday("yesterday", "2026-12-30"), null);
+});

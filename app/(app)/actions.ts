@@ -10,7 +10,7 @@ import { moveInList } from "@/lib/order";
 import { parseDuration } from "@/lib/runs";
 import { setSetting, sql } from "@/lib/db";
 import { boardUrl } from "@/lib/pinterest";
-import { addDays, timeOf, todayISO, weekday } from "@/lib/dates";
+import { addDays, pastOrToday, timeOf, todayISO, weekday } from "@/lib/dates";
 import { editExerciseList, moveExercise, MUSCLES, parseMachineGuess, workoutChoices } from "@/lib/fitness";
 import { askClaudeImage, claudeConfigured } from "@/lib/claude";
 import { addTask, createEvent, deleteEvent, deleteTask, listTasks, setTaskDone, updateEvent } from "@/lib/google";
@@ -527,11 +527,16 @@ export async function logWeight(f: FormData) {
   await guard();
   const kg = numOrNull(f, "kg");
   if (!kg || kg < 20 || kg > 400) return;
+  const today = todayISO();
+  const day = pastOrToday(str(f, "day"), today);
+  if (!day) return;
   const s = await sql();
-  const day = str(f, "day") || todayISO();
-  // sent_to_health = false: your iPhone Shortcut picks it up and saves it in Apple Health.
-  await s`insert into bodyweight (day, kg, source, sent_to_health) values (${day}, ${kg}, 'site', false)
-          on conflict (day) do update set kg = excluded.kg, source = 'site', sent_to_health = false, updated_at = now()`;
+  // Today's weight: sent_to_health = false, so your iPhone Shortcut picks it up and saves it in Apple Health.
+  // A past day's stays on the site: if the Shortcut saved it under the day it runs, Health would send the
+  // old weight back as today's.
+  const keepHere = day < today;
+  await s`insert into bodyweight (day, kg, source, sent_to_health) values (${day}, ${kg}, 'site', ${keepHere})
+          on conflict (day) do update set kg = excluded.kg, source = 'site', sent_to_health = excluded.sent_to_health, updated_at = now()`;
   done("/fitness");
 }
 
