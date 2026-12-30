@@ -9,6 +9,7 @@ import { moveInList } from "../lib/order.ts";
 import { bearerOk } from "../lib/keys.ts";
 import { balance, endOf, focusArea, habitScore, medals, readEvent, sleepText, typedSleep } from "../lib/planner.ts";
 import { alreadyOpen, findCopies } from "../lib/taskcopies.ts";
+import { calorieBox, calorieHeadline } from "../lib/calorie-email.ts";
 import { energyBudget, forGrams, parseEstimate, parseProduct, parseSearch, shorterQueries } from "../lib/food.ts";
 import { fromAutoExport, parseWorkouts } from "../lib/healthsync.ts";
 import { cardioRow, fmtPace, isCardio, joinBackToBack, kmh, matchesCardio, paceSec, parseDuration, runAdvice } from "../lib/runs.ts";
@@ -489,4 +490,16 @@ test("centre: sleep can be typed to the minute", () => {
   assert.equal(typedSleep("", ""), null);
   assert.equal(typedSleep("7", "75"), null);
   assert.equal(typedSleep("25", "0"), null);
+});
+
+test("evening email: calories left box", () => {
+  const day = (eaten: number, burnt = 0) => ({ eaten, burnt, goal: 1500 + burnt, left: 1500 + burnt - eaten, protein: 80 });
+  assert.equal(calorieHeadline(day(1190, 400)).big, "710 kcal left");
+  assert.equal(calorieHeadline(day(1620)).big, "120 kcal over");
+  assert.equal(calorieHeadline(day(1500)).big, "0 kcal left");
+  assert.equal(calorieHeadline(day(0)).big, "No food logged"); // never "1,500 left" on a day nothing was typed in
+  const box = calorieBox(day(1190, 400));
+  assert.ok(box.includes("1,190 eaten of 1,900") && box.includes("goal includes 400 burnt moving") && box.includes("80 g protein"));
+  assert.ok(calorieBox({ ...day(900), steps: 9400 }).includes("9,400 steps"));
+  assert.ok(calorieBox(day(3000)).includes('width="100%" height="10"')); // the bar never overflows
 });

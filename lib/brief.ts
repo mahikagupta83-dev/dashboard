@@ -1,3 +1,4 @@
+import { calorieBox } from "@/lib/calorie-email";
 import { askClaude } from "@/lib/claude";
 import { getSetting, sql } from "@/lib/db";
 import { addDays, londonMidnight, niceDate, timeOf, todayISO, weekday } from "@/lib/dates";
@@ -41,8 +42,9 @@ export async function gatherDay() {
   return {
     today,
     tomorrow,
+    energy,
     calories: energy
-      ? `Eaten ${energy.eaten} kcal, burnt ${energy.burnt} kcal moving, goal ${energy.goal} kcal: ${energy.left >= 0 ? `${energy.left} kcal under` : `${-energy.left} kcal over`}. Protein ${energy.protein} g.${energy.steps ? ` Steps ${energy.steps}.` : ""}`
+      ? energy.eaten <= 0 ? "No food was logged today, so calories left is unknown." : `Eaten ${energy.eaten} kcal, burnt ${energy.burnt} kcal moving, goal ${energy.goal} kcal: ${energy.left >= 0 ? `${energy.left} kcal under` : `${-energy.left} kcal over`}. Protein ${energy.protein} g.${energy.steps ? ` Steps ${energy.steps}.` : ""}`
       : null,
     trainedToday: trained.length ? trained : [gymToday ? `Planned ${gymToday.title}, nothing logged` : "Rest day"],
     events: events.map((e) => `${e.allDay ? "All day" : timeOf(e.start)} ${e.title}`),
@@ -74,7 +76,8 @@ export async function buildBrief() {
   const directions = await getSetting<string>("brief_directions", "");
   const written = await askClaude(
     "You are Mahika's warm, concise chief of staff. Write her evening email as simple HTML (p, h3, ul, li, b only; no styles). " +
-      "First a short wrap-up of today (calories against her goal, training, habits), then what matters for tomorrow. British English. No emoji. Under 250 words. " +
+      "First a short wrap-up of today (training, habits, and how the food went), then what matters for tomorrow. " +
+      "A box above your text already shows her calories left, eaten, goal and protein, so don't repeat those numbers unless her directions ask for them. British English. No emoji. Under 250 words. " +
       (directions ? `Her standing directions: ${directions}` : ""),
     JSON.stringify(d),
     1500,
@@ -82,7 +85,6 @@ export async function buildBrief() {
   const body = written
     ? written.replace(/<script[\s\S]*?<\/script>/gi, "")
     : [
-        section("Today’s calories", d.calories ? [d.calories] : []),
         section("Today’s training", d.trainedToday),
         section("Habits today", d.habitsToday),
         section("Tomorrow", d.events.length ? d.events : ["Nothing in your calendar."]),
@@ -96,7 +98,7 @@ export async function buildBrief() {
         section("Captured", d.captured),
       ].join("");
   const html = `<div style="font:16px/1.5 Georgia,serif;color:#1E2A24;max-width:560px;margin:auto;padding:8px">
-<h1 style="font-weight:400;font-size:28px;margin:0 0 4px">${esc(niceDate(d.today))}</h1>${body}
+<h1 style="font-weight:400;font-size:28px;margin:0 0 4px">${esc(niceDate(d.today))}</h1>${d.energy ? calorieBox(d.energy) : ""}${body}
 ${site ? `<p style="margin-top:28px"><a href="${esc(site)}" style="color:#3F5A47">Open your dashboard</a></p>` : ""}</div>`;
   return { subject: `Your evening · ${niceDate(d.today, { weekday: "long", day: "numeric", month: "short" })}`, html };
 }
